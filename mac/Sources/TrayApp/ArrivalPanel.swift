@@ -34,26 +34,14 @@ final class ArrivalPanelController {
             ?? NSScreen.screens.first
         guard let screen else { return }
 
-        let topInset = screen.safeAreaInsets.top
-        let leftArea = screen.auxiliaryTopLeftArea
-        let rightArea = screen.auxiliaryTopRightArea
-        let centerX: CGFloat
-        if topInset > 0, let leftArea, let rightArea, rightArea.minX > leftArea.maxX {
-            centerX = (leftArea.maxX + rightArea.minX) / 2
-        } else {
-            centerX = screen.frame.midX
-        }
-        let top = screen.frame.maxY
-        let y = top - max(topInset, 24) - size.height - 6
-        panel.setFrame(
-            NSRect(
-                x: centerX - size.width / 2,
-                y: y,
-                width: size.width,
-                height: size.height
-            ),
-            display: true
+        let frame = ArrivalPlacement.frame(
+            screenFrame: screen.frame,
+            safeTop: screen.safeAreaInsets.top,
+            leftArea: screen.auxiliaryTopLeftArea,
+            rightArea: screen.auxiliaryTopRightArea,
+            size: size
         )
+        panel.setFrame(frame, display: true)
     }
 
     private func ensurePanel() -> ArrivalPanel {
