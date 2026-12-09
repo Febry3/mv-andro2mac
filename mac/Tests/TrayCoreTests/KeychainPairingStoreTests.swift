@@ -26,6 +26,11 @@ final class KeychainPairingStoreTests: XCTestCase {
         )
         try store.save(first)
         XCTAssertEqual(store.load(), first)
+        // A fresh store instance models an app restart; Keychain survives it.
+        XCTAssertEqual(
+            KeychainPairingStore(service: store.service, account: store.account).load(),
+            first
+        )
 
         let second = StoredPairing(
             key: Bytes.random(32),
