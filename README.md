@@ -64,7 +64,7 @@ risks rather than claimed as hardware passes.
 
 Verified on this machine:
 
-- 57 macOS tests, including the canonical vector, hostile-input rejection,
+- 58 macOS tests, including the canonical vector, hostile-input rejection,
   real-TCP loopback, Keychain, image orientation/metadata and notch placement.
 - 63 Android JVM tests plus one opt-in live-Mac test; the opt-in test ran the
   real Android transport against the running Mac app and received an

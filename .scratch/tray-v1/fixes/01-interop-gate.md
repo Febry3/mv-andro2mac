@@ -30,7 +30,7 @@ future halves would produce the same bytes.
 Compiled and run on this machine (macOS 27.2 / Xcode 27.2 / Swift 6.4.2,
 JDK 21, Android SDK 37, build-tools 37.0.0):
 
-- `swift test`: **57 tests, 0 failures**. They reproduce `c2sKey`, `s2cKey`, the
+- `swift test`: **58 tests, 0 failures**. They reproduce `c2sKey`, `s2cKey`, the
   68-byte prefix, request plaintext, request ciphertext+tag and response
   ciphertext+tag byte for byte; round-trip text and image requests; reject a
   header over 4 KiB, a length mismatch, an unknown type, an oversized `ctLen`

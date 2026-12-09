@@ -28,7 +28,10 @@ Mac. A raw image could carry location metadata or be decompression-sized.
 
 - Mac unit tests create a 2×1 JPEG with orientation 6 and a GPS dictionary. The
   transcoder output is a 1×2 PNG (orientation applied) with GPS/orientation
-  absent. Unsupported MIME and garbage bytes are rejected.
+  absent; a generated HEIC also transcodes to a readable PNG. A real WebP and a
+  real HEIC file were also transcoded successfully through ImageIO on this Mac
+  (ImageIO lists `org.webmproject.webp` and `public.heic` as source types).
+  Unsupported MIME and garbage bytes are rejected.
 - **Live Mac app:** a Node client sent the same 4×2, orientation-6 JPEG with GPS.
   The Mac returned `ok`; reading `public.png` from the pasteboard showed a 2×4
   image with `GPS = nil` and `ORIENTATION = nil`.
@@ -64,6 +67,7 @@ cd android && ./gradlew testDebugUnitTest
 - A physical phone's provider may report `image/*` while also returning null from
   `getType`; that case is rejected as unsupported rather than sniffed from magic
   bytes. Providers that report a concrete MIME work.
-- HEIC support depends on the device decoder and ImageIO; not hardware-tested.
+- HEIC support depends on the device decoder and ImageIO; ImageIO HEIC/WebP
+  decoding was verified on this Mac, but a phone-produced HEIC was not tested.
 - `ImagePreview` may fail to render a preview for a valid but unsupported decoder
   format; the original bytes are still sent and the UI says so.

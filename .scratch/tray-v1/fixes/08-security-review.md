@@ -60,9 +60,10 @@ sandbox properties. Findings had to be fixed or explicitly accepted.
    finish after the activity pauses.** The activity ignores the result; there is
    no background send/queue. The Mac may briefly hold a new key while the phone
    discarded it; the next pairing replaces it.
-8. **Accepted — no physical phone, hotspot, or visual notch-panel run.** The
-   Android app was installed and exercised on an API 37 emulator; the Mac app
-   ran as a real signed bundle and received both item types.
+8. **Accepted — no physical phone or hotspot run.** The Android app was installed
+   and exercised on an API 37 emulator; the Mac app ran as a real signed bundle
+   and received both item types. The notch panel was verified through the window
+   server (size/position/non-activation/hide) but not visually as a screenshot.
 
 ## Evidence details
 
@@ -107,8 +108,8 @@ aapt2 dump xmltree app/build/outputs/apk/debug/app-debug.apk --file AndroidManif
   capture would look different.
 - Android 13+ NSD behaviour and the `MulticastLock` cut-off are not tested across
   OEMs.
-- The notch panel was not visually verified because screen capture/assistive
-  access was unavailable; placement math and the non-activating configuration are
-  unit-tested.
+- The notch panel was verified through the window server for existence,
+  placement, non-activation and hiding; its label text was not visually read
+  because screen capture/assistive access was unavailable.
 - Traffic-size/timing analysis, DoS resistance and forward secrecy remain out of
   scope per the spec.

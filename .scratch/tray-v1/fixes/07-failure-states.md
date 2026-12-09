@@ -30,7 +30,7 @@ crash the Mac.
 
 ## Evidence
 
-Mac (`swift test`, 57 tests):
+Mac (`swift test`, 58 tests):
 
 - wrong key, flipped ciphertext byte, flipped header byte, replayed request,
   unknown pairing ID, oversized `ctLen` (body never read), truncated body and

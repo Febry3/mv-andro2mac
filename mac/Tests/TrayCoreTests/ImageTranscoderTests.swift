@@ -90,6 +90,38 @@ final class ImageTranscoderTests: XCTestCase {
         }
     }
 
+    func testHEICTranscodesToPNG() throws {
+        let jpeg = try makeJPEG(width: 2, height: 2, orientation: 1)
+        guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else {
+            return XCTFail("could not decode the JPEG fixture")
+        }
+        let heic = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            heic,
+            UTType.heic.identifier as CFString,
+            1,
+            nil
+        ) else {
+            return XCTFail("HEIC encoding unavailable")
+        }
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+        let png = try ImageTranscoder.png(from: heic as Data, mime: "image/heic")
+        guard let output = CGImageSourceCreateWithData(png as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(output, 0, nil)
+                as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+              let height = properties[kCGImagePropertyPixelHeight] as? NSNumber
+        else {
+            return XCTFail("HEIC output is not readable")
+        }
+        XCTAssertEqual(width.intValue, 2)
+        XCTAssertEqual(height.intValue, 2)
+    }
+
     func testRejectsGarbage() {
         XCTAssertThrowsError(try ImageTranscoder.png(from: Bytes.random(64), mime: "image/png")) { error in
             XCTAssertEqual(error as? ClipboardError, .invalidPayload)

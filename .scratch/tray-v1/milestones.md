@@ -17,7 +17,7 @@ original handoff.
 
 ## Evidence by milestone
 
-- **M0/M1:** 57 Mac tests and 63 Android JVM tests reproduce the canonical
+- **M0/M1:** 58 Mac tests and 63 Android JVM tests reproduce the canonical
   vector; both apps build. See `.scratch/tray-v1/fixes/01-interop-gate.md`.
 - **M2:** Mac advertises on Bonjour, advertises a neutral `Tray-<id>`, pairs over
   a real TCP handshake, writes text/images to the pasteboard, strips image

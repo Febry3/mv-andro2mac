@@ -31,7 +31,7 @@ authenticate to the Mac after a restart.
 
 ## Evidence
 
-- `swift test` (57 tests) covers: pairing success over a real loopback TCP
+- `swift test` (58 tests) covers: pairing success over a real loopback TCP
   connection; offer expiry; single-use/reuse; unknown pairing ID; already-paired
   reuse; label over 128 bytes; Unpair making a stored phone silent; Keychain
   round-trip across a fresh store instance; and the this-device-only accessibility
