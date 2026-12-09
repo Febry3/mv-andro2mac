@@ -1,8 +1,7 @@
 import Foundation
 import Network
-import TrayCore
 
-final class TrayServer {
+public final class TrayServer {
     private let queue = DispatchQueue(label: "dev.febry.tray.server")
     private let store: PairingStore
     private let offers: PairingOfferStore
@@ -14,22 +13,28 @@ final class TrayServer {
     private var nextConnectionID = 0
     private var started = false
 
-    var statusChanged: ((Bool, String?) -> Void)?
-    var pairingChanged: (() -> Void)?
+    public var statusChanged: ((Bool, String?) -> Void)?
+    public var pairingChanged: (() -> Void)?
+    public var onReady: ((UInt16) -> Void)?
+    public private(set) var boundPort: UInt16?
 
-    init(
+    private let advertise: Bool
+
+    public init(
         store: PairingStore,
         offers: PairingOfferStore,
         sink: ClipboardSink,
-        macId: Data
+        macId: Data,
+        advertise: Bool = true
     ) {
+        self.advertise = advertise
         self.store = store
         self.offers = offers
         self.sink = sink
         self.macId = macId
     }
 
-    func start() {
+    public func start() {
         queue.async { [weak self] in
             self?.startLocked()
         }
@@ -42,21 +47,29 @@ final class TrayServer {
             let parameters = NWParameters.tcp
             parameters.includePeerToPeer = true
             let listener = try NWListener(using: parameters, on: .any)
-            let name = "Tray-\(macId.prefix(2).hexString)"
-            let txt = TXTRecord.encode([
-                ("v", "1"),
-                ("id", macId.base64URLString),
-            ])
-            listener.service = NWListener.Service(
-                name: name,
-                type: "_tray._tcp",
-                domain: nil,
-                txtRecord: txt
-            )
+            if advertise {
+                let name = "Tray-\(macId.prefix(2).hexString)"
+                let txt = TXTRecord.encode([
+                    ("v", "1"),
+                    ("id", macId.base64URLString),
+                ])
+                listener.service = NWListener.Service(
+                    name: name,
+                    type: "_tray._tcp",
+                    domain: nil,
+                    txtRecord: txt
+                )
+            }
             listener.stateUpdateHandler = { [weak self] state in
                 guard let self else { return }
                 switch state {
                 case .ready:
+                    self.boundPort = listener.port?.rawValue
+                    if let port = self.boundPort {
+                        DispatchQueue.main.async { [weak self] in
+                            self?.onReady?(port)
+                        }
+                    }
                     self.report(advertising: true, message: nil)
                 case .failed:
                     self.report(
