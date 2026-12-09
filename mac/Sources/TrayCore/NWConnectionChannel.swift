@@ -1,8 +1,7 @@
 import Foundation
 import Network
-import TrayCore
 
-final class NWConnectionChannel: ByteChannel {
+public final class NWConnectionChannel: ByteChannel {
     private final class ReceiveBox {
         var data: Data?
         var complete = false
@@ -10,29 +9,29 @@ final class NWConnectionChannel: ByteChannel {
     }
 
     private let connection: NWConnection
-    private let queue: DispatchQueue
+    /// NWConnection delivers callbacks on this queue. It must never be the
+    /// queue blocked by the synchronous read/write calls.
+    private let callbackQueue = DispatchQueue(label: "dev.febry.tray.connection.callbacks")
     private let idleTimeout: TimeInterval
     private let deadline: Date
     private let lock = NSLock()
     private var closed = false
 
-    init(
+    public init(
         connection: NWConnection,
-        queue: DispatchQueue,
         idleTimeout: TimeInterval = Limits.idleReadTimeout,
         totalTimeout: TimeInterval = Limits.connectionTimeout
     ) {
         self.connection = connection
-        self.queue = queue
         self.idleTimeout = idleTimeout
         self.deadline = Date().addingTimeInterval(totalTimeout)
     }
 
-    func start() {
-        connection.start(queue: queue)
+    public func start() {
+        connection.start(queue: callbackQueue)
     }
 
-    func readExactly(_ count: Int) throws -> Data {
+    public func readExactly(_ count: Int) throws -> Data {
         var buffer = Data()
         while buffer.count < count {
             let remainingTotal = deadline.timeIntervalSinceNow
@@ -66,7 +65,7 @@ final class NWConnectionChannel: ByteChannel {
         return buffer
     }
 
-    func write(_ data: Data) throws {
+    public func write(_ data: Data) throws {
         let remaining = deadline.timeIntervalSinceNow
         guard remaining > 0 else { throw TrayWireError.timedOut }
         let semaphore = DispatchSemaphore(value: 0)
@@ -86,7 +85,7 @@ final class NWConnectionChannel: ByteChannel {
         }
     }
 
-    func close() {
+    public func close() {
         lock.lock()
         let alreadyClosed = closed
         closed = true

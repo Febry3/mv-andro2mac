@@ -94,7 +94,7 @@ final class TrayServer {
         let connectionQueue = DispatchQueue(
             label: "dev.febry.tray.connection.\(nextConnectionID)"
         )
-        let channel = NWConnectionChannel(connection: connection, queue: connectionQueue)
+        let channel = NWConnectionChannel(connection: connection)
         let handler = ConnectionHandler(
             store: store,
             offers: offers,
