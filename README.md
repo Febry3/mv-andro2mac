@@ -61,3 +61,18 @@ The per-ticket records in `.scratch/tray-v1/fixes/` separate what was compiled
 from what was tested. In particular, a physical Android phone is not attached to
 this machine, so real-phone/hotspot/notch-panel checks are recorded as residual
 risks rather than claimed as hardware passes.
+
+Verified on this machine:
+
+- 57 macOS tests, including the canonical vector, hostile-input rejection,
+  real-TCP loopback, Keychain, image orientation/metadata and notch placement.
+- 63 Android JVM tests plus one opt-in live-Mac test; the opt-in test ran the
+  real Android transport against the running Mac app and received an
+  authenticated `ok`.
+- The Mac app advertised on Bonjour and the API 37 emulator found it
+  automatically.
+- A live text send copied byte-identical text to the Mac clipboard, and a live
+  orientation/GPS JPEG pasted as a correctly oriented PNG with no metadata.
+- A full-duplex wire capture contained no readable payload, and the app logs
+  contained no keys, pairing IDs or payloads.
+
