@@ -10,7 +10,7 @@ devices — is written down.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/08-security-review.md`.
+`.scratch/tray-v1/fixes/08-security-review.md`.
 
 - [ ] Wrong key, flipped ciphertext byte, flipped header byte, replay, unknown
       pairing ID, oversized `ctLen`, truncated input and slow sender are all

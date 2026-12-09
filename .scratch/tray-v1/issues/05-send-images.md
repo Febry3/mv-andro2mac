@@ -11,7 +11,7 @@ writes a clean PNG.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/05-send-images.md`.
+`.scratch/tray-v1/fixes/05-send-images.md`.
 
 - [ ] `image/*` share intents open the Share screen with an image preview.
 - [ ] Only `image/png`, `image/jpeg`, `image/webp` and `image/heic` are sent; other

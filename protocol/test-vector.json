@@ -1,0 +1,44 @@
+{
+  "protocol": "tray",
+  "version": 1,
+  "description": "Canonical test vector for Tray v1. Both apps must reproduce every value in unit tests. Fixed nonces and IVs are for tests only; production uses fresh randomness.",
+  "encoding": "Hex unless the field name ends in Json or Utf8. Integers are unsigned 32-bit big-endian.",
+  "kdf": {
+    "c2s": "HMAC-SHA256(K, \"tray/v1/c2s\" || serverNonce || clientNonce)",
+    "s2c": "HMAC-SHA256(K, \"tray/v1/s2c\" || serverNonce || clientNonce)"
+  },
+  "inputs": {
+    "K": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "pairingId": "404142434445464748494a4b4c4d4e4f",
+    "serverNonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "clientNonce": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "requestIv": "c3c3c3c3c3c3c3c3c3c3c3c3",
+    "headerJson": "{\"type\":\"text\",\"mime\":\"text/plain\",\"length\":5}",
+    "headerLength": 46,
+    "payloadUtf8": "hello",
+    "payloadLength": 5
+  },
+  "derivedKeys": {
+    "c2sKey": "cd595470b2989083d1f628d2c8ced2a3b2a81dc189b2e5a476c2e756194fec3f",
+    "s2cKey": "c494da3e147f2e42ee439ab3b0a4a6796c1ccba2be9f796bea4270f10b3cd11f"
+  },
+  "request": {
+    "plaintext": "0000002e7b2274797065223a2274657874222c226d696d65223a22746578742f706c61696e222c226c656e677468223a357d68656c6c6f",
+    "prefix68": "434c5031404142434445464748494a4b4c4d4e4fb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2c3c3c3c3c3c3c3c3c3c3c3c300000047",
+    "ctLen": 71,
+    "ciphertextAndTag": "f54a333a5dc1a9527303c397f8b5303c60cb03f6df3b19aaad38bd328139c98a0c5e7ceda59d038812e404ac81b3f5d9340e591587ec6c1e670f3bf93e4b0f041d5fc95b155818",
+    "aad": "serverNonce || prefix68"
+  },
+  "response": {
+    "plaintextUtf8": "{\"status\":\"ok\"}",
+    "iv": "d4d4d4d4d4d4d4d4d4d4d4d4",
+    "ciphertextAndTag": "8ef4a8af7bfb9b8c99f9051b759129560040d93e2f21c475230fa5c4c05efc",
+    "aad": "serverNonce || clientNonce"
+  },
+  "verification": {
+    "date": "2026-12-10",
+    "method": "Node.js crypto AES-256-GCM encrypt plus decrypt round-trip",
+    "result": "request decrypts to plaintext; response decrypts to {\"status\":\"ok\"}",
+    "note": "The original clipshare-labelled vector matched the handoff; this vector was regenerated after the rename changed the KDF labels."
+  }
+}

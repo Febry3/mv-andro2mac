@@ -10,7 +10,7 @@ taxonomy and the connection limits; it does not re-implement transport.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/07-failure-states.md`.
+`.scratch/tray-v1/fixes/07-failure-states.md`.
 
 - [ ] The phone surfaces: not paired, Mac not found, permission denied, too large,
       unsupported type, timeout, rejected — and "rejected" suggests pairing again.

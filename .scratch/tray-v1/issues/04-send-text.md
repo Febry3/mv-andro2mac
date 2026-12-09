@@ -10,7 +10,7 @@ authenticated `ok`. Cancel sends nothing and nothing is queued.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/04-send-text.md`.
+`.scratch/tray-v1/fixes/04-send-text.md`.
 
 - [ ] `ACTION_SEND` with `text/plain` is accepted and opens the Share screen with a
       preview; opening the screen never sends anything.

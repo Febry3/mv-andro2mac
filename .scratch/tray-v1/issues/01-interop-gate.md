@@ -11,7 +11,7 @@ discovery, pairing or clipboard yet.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/01-interop-gate.md` covering the problem, fix,
+`.scratch/tray-v1/fixes/01-interop-gate.md` covering the problem, fix,
 evidence, exact verification command, and residual risks.
 
 - [ ] Repository has `mac/`, `android/` and `protocol/`; the spec and a
@@ -19,7 +19,7 @@ evidence, exact verification command, and residual risks.
 - [ ] Mac app builds for macOS 14+, launches as a menu bar app with no Dock icon,
       and declares App Sandbox with incoming connections plus its local-network and
       Bonjour usage keys.
-- [ ] Android app builds with package `dev.febry.clipshare`, `minSdk` 29,
+- [ ] Android app builds with package `dev.febry.tray`, `minSdk` 29,
       `compileSdk`/`targetSdk` 37, `allowBackup="false"`, `INTERNET` only, and opens.
 - [ ] Both test suites reproduce every vector value: `c2sKey`, `s2cKey`, the
       68-byte request prefix, the request ciphertext and tag, and the response

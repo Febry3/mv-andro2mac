@@ -1,9 +1,9 @@
-# ClipShare v1 — Spec
+# Tray v1 — Spec
 
-Source: the ClipShare v1 Agent Handoff (2026-12-08). Confirmed with the user on
-2026-12-10: macOS 14+ target, Android `minSdk` 29 with `compileSdk`/`targetSdk` 37,
-working name ClipShare, bundle/package `dev.febry.clipshare`, local ad-hoc signing,
-direct install only.
+Source: the ClipShare v1 Agent Handoff (2026-12-08), renamed to Tray on
+2026-12-10. Confirmed with the user: macOS 14+ target, Android `minSdk` 29 with
+`compileSdk`/`targetSdk` 37, app name Tray, bundle/package `dev.febry.tray`, local
+ad-hoc signing, direct install only.
 
 ## Problem Statement
 
@@ -63,7 +63,7 @@ only the pairing key authenticates.
 14. As the Mac user, I want my Mac to advertise a neutral name, so neighbours cannot
     learn my name or device name from discovery.
 15. As the Mac user, I want the advertised name to reflect the pairing state, so I
-    can tell at a glance whether ClipShare is ready.
+    can tell at a glance whether Tray is ready.
 16. As the Mac user, I want the app to live in the menu bar with no Dock icon, so it
     behaves like a background utility.
 17. As the Mac user, I want text that arrives to be exactly what I paste, including
@@ -75,7 +75,7 @@ only the pairing key authenticates.
 20. As the Mac user, I want the clipboard written only after authentication and
     validation succeed, so a failed or forged send cannot replace what I was about
     to paste.
-21. As the Mac user, I want what ClipShare copies to stay on this Mac, so Universal
+21. As the Mac user, I want what Tray copies to stay on this Mac, so Universal
     Clipboard does not forward my passwords to my other devices.
 22. As the Mac user, I want received content never opened, executed or auto-followed,
     so a malicious item cannot trigger anything beyond a paste.
@@ -114,7 +114,7 @@ only the pairing key authenticates.
     what I am typing.
 38. As the user, I want the panel to fall back to top-centre on Macs without a notch,
     so it is still visible.
-39. As the user, I want ClipShare to work on my home Wi-Fi and on my phone's hotspot,
+39. As the user, I want Tray to work on my home Wi-Fi and on my phone's hotspot,
     so it does not depend on one network.
 40. As the user, I want no account, cloud, analytics or internet relay, so the tool
     works offline and keeps my data local.
@@ -132,7 +132,7 @@ only the pairing key authenticates.
   all limits enforced before allocating memory. The 68-byte request prefix carries
   `ctLen` (plaintext plus 16-byte tag), not the plaintext length.
 - **Crypto.** HMAC-SHA256 key derivation with the literal labels
-  `clipshare/v1/c2s` and `clipshare/v1/s2c`; AES-256-GCM with a 12-byte IV and
+  `tray/v1/c2s` and `tray/v1/s2c`; AES-256-GCM with a 12-byte IV and
   16-byte tag. Mac uses CryptoKit `AES.GCM.SealedBox` with the received ciphertext
   split from its tag. Android uses platform `javax.crypto`, with the pairing key
   imported into Android Keystore as a non-exportable HMAC-SHA256 key; derived keys
@@ -162,13 +162,13 @@ only the pairing key authenticates.
   app's own provider, and enforce stream size and pixel limits while reading. On
   macOS preflight dimensions with ImageIO before full decode, apply orientation,
   then re-encode as PNG with no metadata.
-- **Discovery.** Bonjour service `_clipshare._tcp`, instance
-  `ClipShare-<first 4 hex of macId>`, TXT `v=1` and `id=<macId base64url unpadded>`.
+- **Discovery.** Bonjour service `_tray._tcp`, instance
+  `Tray-<first 4 hex of macId>`, TXT `v=1` and `id=<macId base64url unpadded>`.
   The OS picks the port. Discovery results are untrusted. On Android stop discovery
   when leaving the screen, and use a `MulticastLock` on versions that need it.
 - **Android UX.** Compose screens: Home, Pairing, Share, Result. Share activity is
   exported by necessity, so it must require an explicit Send tap and must never
-  send on activity creation. Register `clipshare://` nowhere; the QR payload is
+  send on activity creation. Register `tray://` nowhere; the QR payload is
   accepted only from the in-app scanner.
 - **Mac UX.** Menu bar app (`LSUIElement`), App Sandbox with incoming connections,
   `NSLocalNetworkUsageDescription` and `NSBonjourServices` in the app's property
@@ -182,7 +182,7 @@ only the pairing key authenticates.
 - **Dependencies.** Platform frameworks only, except Google code scanner for QR
   scanning, which is named in the handoff. No other third-party dependency without
   asking the user.
-- **Signing and identity.** `dev.febry.clipshare` for both apps; Mac app signed to
+- **Signing and identity.** `dev.febry.tray` for both apps; Mac app signed to
   run locally with sandbox entitlements; Android installed directly over adb. No
   App Store or Play Store path.
 - **Milestone gate.** Crypto and framing ship together on both platforms before any
@@ -238,10 +238,13 @@ Wi-Fi and phone hotspot on real devices.
 
 ## Further Notes
 
-- The handoff's test vector was reproduced independently on 2026-12-10 (Node
-  `crypto`/OpenSSL): derived keys, 68-byte request prefix, request ciphertext and
-  tag, and response ciphertext all match. The protocol is considered sound; the
-  `ctLen` detail above is the only place a naive implementation can go wrong.
+- The original handoff vector was reproduced independently on 2026-12-10 (Node
+  `crypto`/OpenSSL) before the rename. Renaming the app changed the KDF labels to
+  `tray/v1/c2s` and `tray/v1/s2c`, so the vector was regenerated and round-trip
+  verified; the canonical values are in `protocol/test-vector.json`. The `ctLen`
+  detail above is the only place a naive implementation can go wrong.
+- The repository folder stays `cp-android2mac`; only the product name and its
+  identifiers changed.
 - Toolchain confirmed on the target machine: macOS 27.2, Xcode 27.2, Swift 6.4.2,
   JDK 21, Android SDK platforms 36 and 37 with build-tools 37.0.0, Gradle 9.4.1
   available from the local cache.

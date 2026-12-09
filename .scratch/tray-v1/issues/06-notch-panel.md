@@ -10,7 +10,7 @@ displays without a notch it falls back to top-centre.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/06-notch-panel.md`.
+`.scratch/tray-v1/fixes/06-notch-panel.md`.
 
 - [ ] The panel appears for both a text and an image arrival and disappears after
       roughly three seconds.

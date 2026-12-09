@@ -10,12 +10,12 @@ pair yet — this ticket ends at "Mac found".
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/02-discovery.md`.
+`.scratch/tray-v1/fixes/02-discovery.md`.
 
 - [ ] `macId` is 16 random bytes, created once, survives restart, and is treated as
       public.
-- [ ] The Mac advertises `_clipshare._tcp`, instance
-      `ClipShare-<first 4 hex of macId>`, TXT `v=1` and `id=<macId, base64url,
+- [ ] The Mac advertises `_tray._tcp`, instance
+      `Tray-<first 4 hex of macId>`, TXT `v=1` and `id=<macId, base64url,
       unpadded>`, on an OS-chosen port.
 - [ ] Discovery exposes no user name, device name or other identifying text.
 - [ ] Android discovers the service, matches by `id`, and shows the Mac within a

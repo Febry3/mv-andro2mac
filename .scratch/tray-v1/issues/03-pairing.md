@@ -11,15 +11,15 @@ makes the old phone fail.
 **Status:** ready-for-agent
 
 **Definition of done:** a fix record exists at
-`.scratch/clipshare-v1/fixes/03-pairing.md`.
+`.scratch/tray-v1/fixes/03-pairing.md`.
 
 - [ ] The Mac creates a 32-byte key and 16-byte pairing ID in memory only and shows
-      `clipshare://pair?v=1&mac=…&pid=…&k=…` with binary values in unpadded
+      `tray://pair?v=1&mac=…&pid=…&k=…` with binary values in unpadded
       base64url.
 - [ ] The QR expires after 120 seconds, is single-use, and is discarded when the
       pairing window closes.
 - [ ] Android accepts the QR only from its in-app scanner and registers no
-      `clipshare://` deep link.
+      `tray://` deep link.
 - [ ] The phone sends the `pair` message using the v1 handshake to the service whose
       `id` matches the QR's `mac`, and imports the key into Android Keystore as a
       non-exportable HMAC-SHA256 key.
