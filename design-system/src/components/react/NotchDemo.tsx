@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ClipboardIcon,
   Image01Icon,
@@ -267,6 +267,42 @@ function ClipboardPage({
   items: typeof gallery;
   onClear: () => void;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState({
+    visible: false,
+    height: 0,
+    offset: 0,
+  });
+
+  function measure() {
+    const element = listRef.current;
+    if (!element) return;
+
+    const maxScroll = element.scrollHeight - element.clientHeight;
+    const visible = maxScroll > 1;
+    const height = visible
+      ? Math.max(16, element.clientHeight * (element.clientHeight / element.scrollHeight))
+      : 0;
+    const maxTop = element.clientHeight - height;
+    const offset =
+      maxScroll > 0 ? (element.scrollTop / maxScroll) * maxTop : 0;
+
+    setThumb({ visible, height, offset });
+  }
+
+  useEffect(() => {
+    measure();
+  }, [items]);
+
+  useEffect(() => {
+    const element = listRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="notch-page">
       <div className="notch-gallery-meta">
@@ -276,29 +312,42 @@ function ClipboardPage({
         </span>
       </div>
 
-      <div className="notch-recent">
-        {items.length === 0 ? (
-          <div className="notch-empty">
-            Your last 12 copied items will appear here.
-          </div>
-        ) : (
-          items.map((item) => (
-            <div
-              key={item.id}
-              className={`notch-row${item.highlight ? " notch-row--highlight" : ""}`}
-            >
-              <span className="notch-row__thumb">
-                <TrayIcon
-                  icon={item.kind === "image" ? Image01Icon : TextIcon}
-                  size={15}
-                />
-              </span>
-              <span className="notch-row__text">
-                <span className="notch-row__title">{item.title}</span>
-                <span className="notch-row__meta">{item.meta}</span>
-              </span>
+      <div className="notch-scroll">
+        <div className="notch-recent" ref={listRef} onScroll={measure}>
+          {items.length === 0 ? (
+            <div className="notch-empty">
+              Your last 12 copied items will appear here.
             </div>
-          ))
+          ) : (
+            items.map((item) => (
+              <div
+                key={item.id}
+                className={`notch-row${item.highlight ? " notch-row--highlight" : ""}`}
+              >
+                <span className="notch-row__thumb">
+                  <TrayIcon
+                    icon={item.kind === "image" ? Image01Icon : TextIcon}
+                    size={15}
+                  />
+                </span>
+                <span className="notch-row__text">
+                  <span className="notch-row__title">{item.title}</span>
+                  <span className="notch-row__meta">{item.meta}</span>
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        {thumb.visible && (
+          <span
+            className="notch-scroll__thumb"
+            style={{
+              height: `${thumb.height}px`,
+              transform: `translateY(${thumb.offset}px)`,
+            }}
+            aria-hidden="true"
+          />
         )}
       </div>
 
