@@ -366,30 +366,11 @@ struct NotchPanelView: View {
     }
 }
 
-@MainActor
 private struct WrapBarView: View {
-    @ObservedObject var model: NotchModel
-
     var body: some View {
-        HStack(spacing: 0) {
-            Circle()
-                .fill(model.paired ? NotchPalette.green : NotchPalette.tertiary)
-                .frame(width: 6, height: 6)
-                .frame(maxWidth: .infinity)
-
-            if model.notchWidth > 0 {
-                Color.clear
-                    .frame(width: model.notchWidth)
-            }
-
-            Text("\(model.recent.count)")
-                .font(.system(size: 9, weight: .semibold).monospacedDigit())
-                .foregroundStyle(NotchPalette.tertiary)
-                .frame(maxWidth: .infinity)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
-        .clipShape(NotchShape(bottomRadius: 17))
+        NotchShape(bottomRadius: 17)
+            .fill(Color.black)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -525,7 +506,7 @@ final class NotchPanelController {
             .ignoresCycle,
         ]
 
-        let hosting = NSHostingView(rootView: WrapBarView(model: model))
+        let hosting = NSHostingView(rootView: WrapBarView())
         hosting.frame = NSRect(origin: .zero, size: frame.size)
         hosting.autoresizingMask = [.width, .height]
         hosting.sizingOptions = []

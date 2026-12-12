@@ -41,11 +41,10 @@ The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
 denying it produces a readable menu message instead of a crash.
 
-A narrow black wrap sits around the notch at rest: on this display it is 225×32,
-just 20pt on each side of the cutout, showing a paired dot on the left and the
-item count on the right. Hovering the notch/top-bar center opens the full
-360×392 panel with **Clipboard** and **Pairing** tabs; moving away returns to the
-narrow wrap. The wrap passes clicks through, so it does not block the menu bar.
+A narrow plain black wrap sits around the notch at rest: on this display it is
+225×32, just 20pt on each side of the cutout, with no dot or count drawn. Hovering
+the notch/top-bar center opens the full 360×392 panel with **Clipboard** and
+**Pairing** tabs; moving away returns to the narrow wrap. The wrap passes clicks through, so it does not block the menu bar.
 The hover trigger still uses a 120 Hz mouse-position poll because macOS routes
 the menu-bar strip's input to the menu bar; opening/closing uses a short fade and
 a 250 ms leave grace. Clipboard keeps the last 12 text/image items in memory,

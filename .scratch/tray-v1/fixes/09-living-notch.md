@@ -21,8 +21,8 @@ and no separate pairing surface in the notch.
   with a configurable top inset and edge clamping.
 - Replaced the transient arrival panel with `NotchPanelController`: a
   borderless, non-activating `NSPanel` at `.statusBar`. A narrow visible wrap
-  (notch + 20pt per side = 225×32 on this display) shows a paired dot and item
-  count and passes clicks through. A 120 Hz mouse-position poll detects hovering
+  (notch + 20pt per side = 225×32 on this display) is plain black and passes
+  clicks through. A 120 Hz mouse-position poll detects hovering
   the notch/top-bar center and fades in the 360×392 panel; leaving fades it back
   to the narrow wrap. The body hangs below the menu bar, so the camera cutout is
   never covered.
