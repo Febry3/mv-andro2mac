@@ -20,11 +20,12 @@ and no separate pairing surface in the notch.
 - Added `NotchPlacement` in TrayCore: centers the extension below the menu bar
   with a configurable top inset and edge clamping.
 - Replaced the transient arrival panel with `NotchPanelController`: a
-  borderless, non-activating `NSPanel` at `.statusBar`. A narrow visible wrap
-  (notch + 20pt per side = 225×32 on this display) is plain black and passes
-  clicks through. A 120 Hz mouse-position poll detects hovering
+  borderless, non-activating `NSPanel` at `.statusBar`. At rest there is no
+  notch component, only a super-thin 2pt black line below the menu bar, exactly
+  as wide as the notch (185pt here), that passes clicks through. A 120 Hz
+  mouse-position poll detects hovering
   the notch/top-bar center and fades in the 360×392 panel; leaving fades it back
-  to the narrow wrap. The body hangs below the menu bar, so the camera cutout is
+  to the 2pt line. The body hangs below the menu bar, so the camera cutout is
   never covered.
 - Added `NotchPanelView`: pure-black wrap bar with status in the left/right
   wings, a center spacer for the physical notch, Clipboard/Pairing tabs, a
@@ -46,10 +47,10 @@ and no separate pairing surface in the notch.
   clamp). `ImageTranscoderTests` now also checks thumbnail size and metadata.
 - `swift build` and `./scripts/build-app.sh` succeed; the app is ad-hoc signed
   with the existing sandbox/network entitlements.
-- **Window server:** the narrow wrap was observed at 225×32, x=643, y=0. Moving
+- **Window server:** the thin line was observed at 185×2, x=663, y=32. Moving
   the pointer to the top-center notch produced the 360×392 panel at x=576, y=0
-  with the wrap still behind it; moving away returned to the width-225 wrap. The
-  wrap ignores mouse events, so it does not block menu-bar clicks.
+  with the line still behind it; moving away returned to the 2pt line. The line
+  ignores mouse events, so it does not block menu-bar clicks.
 - **Live authenticated text:** a real protocol client sent
   `Notch gallery test 👋 https://example.com`; the clipboard contained the exact
   text, the panel expanded, and the gallery showed 1 of 12. This was captured on

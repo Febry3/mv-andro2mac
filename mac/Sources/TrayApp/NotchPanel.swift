@@ -368,7 +368,7 @@ struct NotchPanelView: View {
 
 private struct WrapBarView: View {
     var body: some View {
-        NotchShape(bottomRadius: 17)
+        Capsule()
             .fill(Color.black)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -422,12 +422,11 @@ final class NotchPanelController {
     private var mouseTimer: Timer?
     private var holdWork: DispatchWorkItem?
     private var highlightWork: DispatchWorkItem?
+    private var screenObserver: NSObjectProtocol?
 
     private var collapsedSize: NSSize {
         NSSize(
-            width: model.notchWidth > 0
-                ? model.notchWidth + 40
-                : 128,
+            width: model.notchWidth > 0 ? model.notchWidth : 128,
             height: model.topStripHeight
         )
     }
@@ -480,10 +479,30 @@ final class NotchPanelController {
         self.panel = panel
         createWrapPanel()
         startMouseTracking()
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.reposition()
+            }
+        }
+    }
+
+    private func reposition() {
+        guard let screen = targetScreen, let panel else { return }
+        model.notchWidth = notchWidth(for: screen)
+        model.topStripHeight = menuBarHeight(for: screen)
+        wrapPanel?.setFrame(wrapFrame(), display: true)
+        panel.setFrame(
+            panelFrame(size: model.expanded ? expandedSize : collapsedSize),
+            display: model.expanded
+        )
     }
 
     private func createWrapPanel() {
-        let frame = panelFrame(size: collapsedSize)
+        let frame = wrapFrame()
         let wrap = NotchPanel(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -588,7 +607,7 @@ final class NotchPanelController {
 
     private var hoverZone: NSRect {
         guard let screen = targetScreen else { return .zero }
-        let width = collapsedSize.width + 8
+        let width = collapsedSize.width
         let height = model.topStripHeight + 16
         return NSRect(
             x: screen.frame.midX - width / 2,
@@ -644,6 +663,16 @@ final class NotchPanelController {
         }
     }
 
+    private func wrapFrame() -> NSRect {
+        let bar = panelFrame(size: collapsedSize)
+        return NSRect(
+            x: bar.minX,
+            y: bar.minY - 2,
+            width: bar.width,
+            height: 2
+        )
+    }
+
     private func panelFrame(size: NSSize) -> NSRect {
         guard let screen = targetScreen else {
             return NSRect(origin: .zero, size: size)
@@ -670,8 +699,14 @@ final class NotchPanelController {
     }
 
     private var targetScreen: NSScreen? {
-        NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 })
+        NSScreen.screens.first(where: { $0.frame.origin == .zero })
             ?? NSScreen.main
             ?? NSScreen.screens.first
+    }
+
+    deinit {
+        if let screenObserver {
+            NotificationCenter.default.removeObserver(screenObserver)
+        }
     }
 }
