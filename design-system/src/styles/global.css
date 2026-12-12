@@ -1263,6 +1263,105 @@ h3,
   background: rgba(255, 255, 255, 0.34);
 }
 
+/* Drop target used by the interactive playground. */
+.drag-test {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 150px;
+  padding: 24px;
+  border: 2px dashed var(--ds-color-line);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--ds-color-raised) 55%, transparent);
+  color: var(--ds-color-secondary);
+  text-align: center;
+}
+
+.drag-test--compact {
+  min-height: 112px;
+  padding: 16px;
+}
+
+.drag-test--over {
+  border-color: var(--ds-color-accent);
+  background: var(--ds-color-raised);
+  color: var(--ds-color-ink);
+}
+
+.drag-test strong {
+  color: var(--ds-color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.drag-test p {
+  max-width: 360px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.drag-test__label {
+  color: var(--ds-color-tertiary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.drag-test__result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.drag-test__result p {
+  color: var(--ds-color-ink);
+  font-size: 13px;
+}
+
+.drag-test__result img {
+  max-width: 160px;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 10px;
+}
+
+.notch-stage__drop {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 2;
+  width: min(520px, calc(100% - 48px));
+  transform: translateX(-50%);
+}
+
+.notch-stage__drop .drag-test {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.035);
+  color: #a1a1a6;
+}
+
+.notch-stage__drop .drag-test strong {
+  color: #f5f5f7;
+}
+
+.notch-stage__drop .drag-test--over {
+  border-color: #0a84ff;
+  background: rgba(10, 132, 255, 0.08);
+  color: #f5f5f7;
+}
+
+.notch-stage__drop .drag-test__label {
+  color: #6e6e73;
+}
+
+.notch-stage__drop .drag-test__result p {
+  color: #f5f5f7;
+}
+
+.notch-stage__drop .drag-test__result img {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
 .notch-row {
   display: flex;
   flex: none;
@@ -1271,6 +1370,24 @@ h3,
   padding: 7px 9px;
   border-radius: 11px;
   background: #0e0e10;
+  cursor: grab;
+  user-select: none;
+}
+
+.notch-row:active {
+  cursor: grabbing;
+}
+
+.notch-row__grip {
+  display: inline-flex;
+  flex: none;
+  color: #6e6e73;
+  opacity: 0;
+  transition: opacity 120ms var(--ds-ease);
+}
+
+.notch-row:hover .notch-row__grip {
+  opacity: 0.9;
 }
 
 .notch-row--highlight {

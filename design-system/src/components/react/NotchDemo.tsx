@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import {
   ClipboardIcon,
+  DragDropVerticalIcon,
   Image01Icon,
   QrCodeIcon,
   TextIcon,
 } from "@hugeicons/core-free-icons";
 import tokens from "../../../design/tokens.json";
+import DragDropTest from "./DragDropTest";
 import { TrayIcon } from "./TrayIcon";
 
 export type IslandState = "collapsed" | "expanded";
@@ -14,6 +16,10 @@ type NotchPage = "clipboard" | "pairing";
 type MenuTheme = "light" | "dark";
 
 const galleryCapacity = tokens.gallery.capacity;
+
+const imageDragURI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" fill="#1a1a1c"/><rect x="24" y="24" width="272" height="152" rx="16" fill="#0e0e10"/><path d="M80 128l40-40 32 32 24-24 64 64H80z" fill="#2c2c2e"/><circle cx="240" cy="72" r="14" fill="#3a3a3c"/></svg>'
+)}`;
 
 const gallery = [
   {
@@ -113,6 +119,7 @@ export default function NotchDemo({
   const [page, setPage] = useState<NotchPage>("clipboard");
   const [menu, setMenu] = useState<MenuTheme>("dark");
   const [hovering, setHovering] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [items, setItems] = useState(gallery);
 
   useEffect(() => {
@@ -129,7 +136,7 @@ export default function NotchDemo({
   }, []);
 
   const effective: IslandState =
-    state === "collapsed" && hovering ? "expanded" : state;
+    state === "collapsed" && (hovering || dragging) ? "expanded" : state;
   const compact = effective === "collapsed";
 
   return (
@@ -234,14 +241,24 @@ export default function NotchDemo({
             </div>
 
             {page === "clipboard" ? (
-              <ClipboardPage items={items} onClear={() => setItems([])} />
+              <ClipboardPage
+                items={items}
+                onClear={() => setItems([])}
+                onDragStateChange={setDragging}
+              />
             ) : (
               <PairingPage onDone={() => setPage("clipboard")} />
             )}
           </div>
         </div>
 
-        {state === "collapsed" && (
+        {playground && (
+          <div className="notch-stage__drop">
+            <DragDropTest compact />
+          </div>
+        )}
+
+        {!playground && state === "collapsed" && (
           <p
             style={{
               position: "absolute",
@@ -263,9 +280,11 @@ export default function NotchDemo({
 function ClipboardPage({
   items,
   onClear,
+  onDragStateChange,
 }: {
   items: typeof gallery;
   onClear: () => void;
+  onDragStateChange: (dragging: boolean) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState({
@@ -303,6 +322,37 @@ function ClipboardPage({
     return () => observer.disconnect();
   }, []);
 
+  function handleDragStart(
+    event: DragEvent<HTMLDivElement>,
+    item: (typeof gallery)[number]
+  ) {
+    event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setData("text/plain", item.title);
+    event.dataTransfer.setData(
+      "application/x-tray-item",
+      JSON.stringify({
+        kind: item.kind,
+        title: item.title,
+        meta: item.meta,
+        image: item.kind === "image" ? imageDragURI : undefined,
+      })
+    );
+
+    if (item.kind === "image") {
+      event.dataTransfer.setData("text/uri-list", imageDragURI);
+      event.dataTransfer.setData(
+        "text/html",
+        `<img src="${imageDragURI}" alt="Screenshot">`
+      );
+    }
+
+    onDragStateChange(true);
+  }
+
+  function handleDragEnd() {
+    onDragStateChange(false);
+  }
+
   return (
     <div className="notch-page">
       <div className="notch-gallery-meta">
@@ -323,6 +373,10 @@ function ClipboardPage({
               <div
                 key={item.id}
                 className={`notch-row${item.highlight ? " notch-row--highlight" : ""}`}
+                draggable
+                title="Drag to copy"
+                onDragStart={(event) => handleDragStart(event, item)}
+                onDragEnd={handleDragEnd}
               >
                 <span className="notch-row__thumb">
                   <TrayIcon
@@ -333,6 +387,9 @@ function ClipboardPage({
                 <span className="notch-row__text">
                   <span className="notch-row__title">{item.title}</span>
                   <span className="notch-row__meta">{item.meta}</span>
+                </span>
+                <span className="notch-row__grip" aria-hidden="true">
+                  <TrayIcon icon={DragDropVerticalIcon} size={12} />
                 </span>
               </div>
             ))

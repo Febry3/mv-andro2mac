@@ -25,7 +25,7 @@ npm run preview  # serve dist/
 - `/space` — radii, spacing, motion and elevation
 - `/components` — buttons, cards, status, list rows, notices
 - `/notch` — notch extension, tabbed Clipboard/Pairing pages, 12-item gallery, anatomy and macOS notes
-- `/interactive-notch` — full-size playground for hovering the extension and switching pages
+- `/interactive-notch` — full-size playground for hovering the extension, switching pages and drag-testing gallery rows
 - `/mobile` — Home, Pairing, Share and Result screens in a phone frame
 - `/tokens` — token tables and generated CSS
 

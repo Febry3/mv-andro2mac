@@ -12,7 +12,8 @@ import NotchDemo from "../components/react/NotchDemo";
   <p class="lead">
     Hover the collapsed extension just below the menu bar to open the page menu.
     It attaches under the notch without covering the camera cutout. Clipboard and
-    Pairing are separate tabs; the gallery scrolls and Clear empties it.
+    Pairing are separate tabs; the gallery scrolls, rows drag into the target
+    inside the stage, and Clear empties it.
   </p>
 
   <div class="row" style="margin-top:22px;">
@@ -28,7 +29,7 @@ import NotchDemo from "../components/react/NotchDemo";
       <h2>What to try</h2>
       <p>Everything here uses the same React component as the spec page.</p>
     </div>
-    <div class="grid grid-3">
+    <div class="grid grid-2">
       <article class="card">
         <span class="card-kicker">Hover</span>
         <h3>Open the menu</h3>
@@ -43,6 +44,11 @@ import NotchDemo from "../components/react/NotchDemo";
         <span class="card-kicker">Gallery</span>
         <h3>12 items, then clear</h3>
         <p>Scroll the list, then press Clear. The empty state appears and the count drops to 0 of 12.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Drag</span>
+        <h3>Drag a row out</h3>
+        <p>Grab any clipboard row and drop it into “Drop here to test” inside the stage. Text and image both work.</p>
       </article>
     </div>
   </section>
