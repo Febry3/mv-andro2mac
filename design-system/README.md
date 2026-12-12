@@ -56,10 +56,10 @@ src/pages/                  documentation pages
 
 The macOS notch extension and 12-item gallery are now implemented in Swift
 (`mac/Sources/TrayApp/NotchPanel.swift`). The native layout is the final
-**wrap** version: a narrow 20pt-per-side strip at rest, opened by hovering the
-top-center notch, then shown as the full wrap with a tabbed body below. This web
-demo still shows the earlier below-bar variant and needs a follow-up. Android is
-not wired to the design system, and native icon adoption is still pending.
+**wrap** version: nothing visible at rest, opened by hovering the top-center
+notch, then shown as the full wrap with a tabbed body below. This web demo still
+shows the earlier below-bar variant and needs a follow-up. Android is not wired
+to the design system, and native icon adoption is still pending.
 
 Icons use the free Hugeicons Stroke Rounded set through
 `@hugeicons/react` and `@hugeicons/core-free-icons`. The `TrayIcon` wrapper is
@@ -84,7 +84,7 @@ the only place that sets size and stroke.
 - The notch **extends the Mac's default notch from directly below it**: flush
   against the menu bar bottom, square top corners and rounded bottom. It never
   covers the camera cutout or the menu bar.
-- Resting state is compact: 128 × 32pt, top offset 32pt (below the menu bar).
+- Resting state adds no component; the notch itself is the hover target.
 - The clipboard gallery holds at most 12 items, in memory only.
 
 ## Open decisions

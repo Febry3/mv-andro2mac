@@ -1,11 +1,11 @@
 import AppKit
-import QuartzCore
 import SwiftUI
 import TrayCore
 import UniformTypeIdentifiers
 
 enum NotchPage {
     case clipboard
+    case system
     case pairing
 }
 
@@ -21,8 +21,21 @@ final class NotchModel: ObservableObject {
     @Published var pairingURI: String?
     @Published var pairingSeconds = 0
     @Published var pairingExpired = false
+    @Published var stats: StatsSample?
     @Published var notchWidth: CGFloat = 0
     @Published var topStripHeight: CGFloat = 32
+
+    var collapsedWidth: CGFloat {
+        notchWidth > 0 ? notchWidth : 128
+    }
+
+    var expandedWidth: CGFloat {
+        max(360, notchWidth + 160)
+    }
+
+    var expandedHeight: CGFloat {
+        topStripHeight + 360
+    }
 
     var onPairingSelected: () -> Void = {}
     var onClipboardSelected: () -> Void = {}
@@ -34,6 +47,7 @@ final class NotchModel: ObservableObject {
         self.page = page
         switch page {
         case .clipboard: onClipboardSelected()
+        case .system: break
         case .pairing: onPairingSelected()
         }
     }
@@ -75,22 +89,52 @@ private struct NotchShape: Shape {
 @MainActor
 struct NotchPanelView: View {
     @ObservedObject var model: NotchModel
+    let onHover: (Bool) -> Void
 
     private var bottomRadius: CGFloat {
         model.expanded ? 22 : 17
     }
 
+    private var containerWidth: CGFloat {
+        model.expanded ? model.expandedWidth : model.collapsedWidth
+    }
+
+    private var containerHeight: CGFloat {
+        model.expanded ? model.expandedHeight : model.topStripHeight
+    }
+
+    private var notchAnimation: Animation {
+        model.expanded
+            ? .spring(response: 0.4, dampingFraction: 0.82, blendDuration: 0)
+            : .spring(response: 0.2, dampingFraction: 1.0, blendDuration: 0)
+    }
+
+    /// Text labels disappear before the shape finishes retracting, so they are
+    /// never seen being slowly clipped in half.
+    private var contentAnimation: Animation {
+        model.expanded
+            ? .easeOut(duration: 0.12).delay(0.06)
+            : .easeIn(duration: 0.06)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            topStrip
-            if model.expanded {
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                topStrip
                 expandedContent
             }
+            .opacity(model.expanded ? 1 : 0)
+            .animation(contentAnimation, value: model.expanded)
+            .frame(width: containerWidth, height: containerHeight, alignment: .top)
+            .clipped()
+            .background(Color.black)
+            .clipShape(NotchShape(bottomRadius: bottomRadius))
+            .compositingGroup()
+            .animation(notchAnimation, value: model.expanded)
+            .contentShape(Rectangle())
+            .onHover(perform: onHover)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color.black)
-        .clipShape(NotchShape(bottomRadius: bottomRadius))
-        .contentShape(Rectangle())
     }
 
     /// The bar that wraps the menu bar around the physical notch. The middle
@@ -126,9 +170,12 @@ struct NotchPanelView: View {
     private var expandedContent: some View {
         VStack(spacing: 10) {
             tabs
-            if model.page == .clipboard {
+            switch model.page {
+            case .clipboard:
                 clipboardPage
-            } else {
+            case .system:
+                systemPage
+            case .pairing:
                 pairingPage
             }
         }
@@ -140,6 +187,7 @@ struct NotchPanelView: View {
     private var tabs: some View {
         HStack(spacing: 4) {
             tab(.clipboard, icon: "list.bullet", label: "Clipboard")
+            tab(.system, icon: "gauge.with.dots.needle.bottom.50percent", label: "System")
             tab(.pairing, icon: "qrcode", label: "Pairing")
             Spacer(minLength: 4)
             HStack(spacing: 6) {
@@ -308,6 +356,155 @@ struct NotchPanelView: View {
         return NSItemProvider()
     }
 
+    private var systemPage: some View {
+        VStack(spacing: 8) {
+            if let stats = model.stats {
+                HStack(spacing: 8) {
+                    statCard(
+                        title: "CPU",
+                        value: "\(stats.cpuPercent)%",
+                        detail: "All cores",
+                        fraction: stats.cpuUsage,
+                        tint: NotchPalette.green
+                    )
+                    statCard(
+                        title: "Memory",
+                        value: "\(stats.memoryPercent)%",
+                        detail: "\(stats.memoryUsedText) of \(stats.memoryTotalText)",
+                        fraction: Double(stats.memoryPercent) / 100,
+                        tint: NotchPalette.blue
+                    )
+                }
+
+                networkCard(stats)
+
+                if let battery = stats.battery {
+                    HStack(spacing: 8) {
+                        diskCard(stats)
+                        batteryCard(battery)
+                    }
+                } else {
+                    diskCard(stats)
+                }
+
+                Spacer(minLength: 0)
+
+                Text("Updated every 2 seconds · read locally")
+                    .font(.system(size: 9))
+                    .foregroundStyle(NotchPalette.tertiary)
+            } else {
+                Spacer()
+                ProgressView()
+                    .controlSize(.small)
+                Text("Reading system stats…")
+                    .font(.system(size: 10))
+                    .foregroundStyle(NotchPalette.tertiary)
+                Spacer()
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private func diskCard(_ stats: StatsSample) -> some View {
+        statCard(
+            title: "Disk",
+            value: "\(stats.diskPercent)%",
+            detail: "\(stats.diskUsedText) used of \(stats.diskTotalText)",
+            fraction: Double(stats.diskPercent) / 100,
+            tint: NotchPalette.blue
+        )
+    }
+
+    private func batteryCard(_ battery: BatteryReading) -> some View {
+        let tint = battery.percentage <= 20 && !battery.isCharging
+            ? Color.red
+            : NotchPalette.green
+        return statCard(
+            title: "Battery",
+            value: "\(battery.percentage)%",
+            detail: battery.isCharging
+                ? "Charging"
+                : (battery.isOnPower ? "Plugged in" : "On battery"),
+            fraction: Double(battery.percentage) / 100,
+            tint: tint
+        )
+    }
+
+    private func statCard(
+        title: String,
+        value: String,
+        detail: String,
+        fraction: Double,
+        tint: Color
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(NotchPalette.secondary)
+                Spacer(minLength: 0)
+                Text(value)
+                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(NotchPalette.ink)
+            }
+            meter(fraction: fraction, tint: tint)
+            Text(detail)
+                .font(.system(size: 9))
+                .foregroundStyle(NotchPalette.tertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NotchPalette.row, in: RoundedRectangle(cornerRadius: 11))
+    }
+
+    private func networkCard(_ stats: StatsSample) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "network")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(NotchPalette.green)
+            Text("Network")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(NotchPalette.secondary)
+            Spacer(minLength: 4)
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.down")
+                Text(stats.networkInText)
+            }
+            .font(.system(size: 10, weight: .medium).monospacedDigit())
+            .foregroundStyle(NotchPalette.ink)
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.up")
+                Text(stats.networkOutText)
+            }
+            .font(.system(size: 10, weight: .medium).monospacedDigit())
+            .foregroundStyle(NotchPalette.secondary)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 9)
+        .background(NotchPalette.row, in: RoundedRectangle(cornerRadius: 11))
+    }
+
+    private func meter(fraction: Double, tint: Color) -> some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(NotchPalette.raised)
+                Capsule()
+                    .fill(tint)
+                    .frame(
+                        width: max(
+                            2,
+                            geometry.size.width * min(max(fraction, 0), 1)
+                        )
+                    )
+            }
+        }
+        .frame(height: 4)
+    }
+
     private var pairingPage: some View {
         VStack(spacing: 10) {
             Text("Pair your phone")
@@ -366,14 +563,6 @@ struct NotchPanelView: View {
     }
 }
 
-private struct WrapBarView: View {
-    var body: some View {
-        Capsule()
-            .fill(Color.black)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
 @MainActor
 private struct NotchQRCode: View {
     let uri: String
@@ -412,30 +601,18 @@ private final class NotchPanel: NSPanel {
 final class NotchPanelController {
     private let model: NotchModel
     private var panel: NotchPanel?
-    private var wrapPanel: NotchPanel?
     private var pinned = false
     private var holdOpen = false
-    private var outsideTicks = 0
-    private var presenting = false
-    private var hiding = false
-    private var visibilityToken = 0
-    private var mouseTimer: Timer?
+    private var expanded = false
+    private var hovered = false
+    private var intentWork: DispatchWorkItem?
+    private var closeWork: DispatchWorkItem?
     private var holdWork: DispatchWorkItem?
     private var highlightWork: DispatchWorkItem?
     private var screenObserver: NSObjectProtocol?
 
-    private var collapsedSize: NSSize {
-        NSSize(
-            width: model.notchWidth > 0 ? model.notchWidth : 128,
-            height: model.topStripHeight
-        )
-    }
-
     private var expandedSize: NSSize {
-        NSSize(
-            width: max(360, model.notchWidth + 160),
-            height: model.topStripHeight + 360
-        )
+        NSSize(width: model.expandedWidth, height: model.expandedHeight)
     }
 
     init(model: NotchModel) {
@@ -446,14 +623,21 @@ final class NotchPanelController {
         guard panel == nil, let screen = targetScreen else { return }
         model.notchWidth = notchWidth(for: screen)
         model.topStripHeight = menuBarHeight(for: screen)
-        let frame = panelFrame(size: collapsedSize)
+        // Without a cutout there is no honest hover target at the top center,
+        // and a transparent window there would swallow menu-bar clicks.
+        guard model.notchWidth > 0 else { return }
+        let frame = panelFrame(size: expandedSize)
         let panel = NotchPanel(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-        panel.level = .statusBar
+        // Sit above the menu bar so the window itself receives hover in the
+        // notch strip. This is the same level boring.notch uses.
+        panel.level = NSWindow.Level(
+            rawValue: NSWindow.Level.mainMenu.rawValue + 3
+        )
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
@@ -470,15 +654,22 @@ final class NotchPanelController {
             .ignoresCycle,
         ]
 
-        let hosting = NSHostingView(rootView: NotchPanelView(model: model))
+        let hosting = NSHostingView(
+            rootView: NotchPanelView(
+                model: model,
+                onHover: { [weak self] hovering in
+                    self?.handleHover(hovering)
+                }
+            )
+        )
         hosting.frame = NSRect(origin: .zero, size: frame.size)
         hosting.autoresizingMask = [.width, .height]
         hosting.sizingOptions = []
         panel.contentView = hosting
         panel.setFrame(frame, display: true)
+        panel.orderFrontRegardless()
         self.panel = panel
-        createWrapPanel()
-        startMouseTracking()
+
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil,
@@ -494,45 +685,7 @@ final class NotchPanelController {
         guard let screen = targetScreen, let panel else { return }
         model.notchWidth = notchWidth(for: screen)
         model.topStripHeight = menuBarHeight(for: screen)
-        wrapPanel?.setFrame(wrapFrame(), display: true)
-        panel.setFrame(
-            panelFrame(size: model.expanded ? expandedSize : collapsedSize),
-            display: model.expanded
-        )
-    }
-
-    private func createWrapPanel() {
-        let frame = wrapFrame()
-        let wrap = NotchPanel(
-            contentRect: frame,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        wrap.level = .statusBar
-        wrap.isOpaque = false
-        wrap.backgroundColor = .clear
-        wrap.hasShadow = false
-        wrap.ignoresMouseEvents = true
-        wrap.hidesOnDeactivate = false
-        wrap.isReleasedWhenClosed = false
-        wrap.becomesKeyOnlyIfNeeded = true
-        wrap.animationBehavior = .none
-        wrap.collectionBehavior = [
-            .canJoinAllSpaces,
-            .fullScreenAuxiliary,
-            .stationary,
-            .ignoresCycle,
-        ]
-
-        let hosting = NSHostingView(rootView: WrapBarView())
-        hosting.frame = NSRect(origin: .zero, size: frame.size)
-        hosting.autoresizingMask = [.width, .height]
-        hosting.sizingOptions = []
-        wrap.contentView = hosting
-        wrap.setFrame(frame, display: true)
-        wrap.orderFrontRegardless()
-        self.wrapPanel = wrap
+        panel.setFrame(panelFrame(size: expandedSize), display: false)
     }
 
     func setPinned(_ pinned: Bool) {
@@ -540,6 +693,8 @@ final class NotchPanelController {
         if pinned {
             holdOpen = false
             present()
+        } else if !hovered {
+            scheduleDismiss(after: 0)
         }
     }
 
@@ -547,7 +702,11 @@ final class NotchPanelController {
         holdOpen = true
         holdWork?.cancel()
         let hold = DispatchWorkItem { [weak self] in
-            self?.holdOpen = false
+            guard let self else { return }
+            self.holdOpen = false
+            if !self.hovered && !self.pinned {
+                self.scheduleDismiss(after: 0)
+            }
         }
         holdWork = hold
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: hold)
@@ -563,115 +722,67 @@ final class NotchPanelController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: highlight)
     }
 
-    private func startMouseTracking() {
-        mouseTimer?.invalidate()
-        let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.pollMouse()
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        mouseTimer = timer
-    }
+    private func handleHover(_ hovering: Bool) {
+        hovered = hovering
 
-    private func pollMouse() {
-        guard let panel else { return }
-        let mouse = NSEvent.mouseLocation
+        if hovering {
+            closeWork?.cancel()
+            closeWork = nil
+            guard !expanded, !pinned, !holdOpen else { return }
 
-        if presenting {
-            if hiding {
-                if panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
-                    present()
-                }
-                return
+            intentWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.hovered, !self.expanded else { return }
+                self.present()
             }
-            if pinned || holdOpen {
-                outsideTicks = 0
-                return
-            }
-            if panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
-                outsideTicks = 0
-            } else {
-                outsideTicks += 1
-                if outsideTicks >= 30 { // 250 ms at 120 Hz
-                    outsideTicks = 0
-                    dismiss()
-                }
-            }
+            intentWork = work
+            // Small intent delay so passing over the notch does not open it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
         } else {
-            outsideTicks = 0
-            guard !pinned, hoverZone.contains(mouse) else { return }
-            present()
+            intentWork?.cancel()
+            intentWork = nil
+            guard expanded, !pinned, !holdOpen else { return }
+            scheduleDismiss(after: 0.22)
         }
     }
 
-    private var hoverZone: NSRect {
-        guard let screen = targetScreen else { return .zero }
-        let width = collapsedSize.width
-        let height = model.topStripHeight + 16
-        return NSRect(
-            x: screen.frame.midX - width / 2,
-            y: screen.frame.maxY - height,
-            width: width,
-            height: height
-        )
+    private func scheduleDismiss(after delay: TimeInterval) {
+        closeWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self,
+                  self.expanded,
+                  !self.hovered,
+                  !self.pinned,
+                  !self.holdOpen
+            else { return }
+            self.dismiss()
+        }
+        closeWork = work
+        if delay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        } else {
+            work.perform()
+        }
     }
 
     private func present() {
-        guard let panel else { return }
-        visibilityToken += 1
-        hiding = false
-        outsideTicks = 0
+        guard let panel, !expanded else { return }
+        intentWork?.cancel()
+        intentWork = nil
+        closeWork?.cancel()
+        closeWork = nil
+        expanded = true
+
+        // The window stays at its full size; SwiftUI animates the notch frame.
+        panel.orderFrontRegardless()
         model.expanded = true
-
-        let target = panelFrame(size: expandedSize)
-        if !presenting {
-            panel.alphaValue = 0
-            panel.setFrame(target, display: false)
-            panel.orderFrontRegardless()
-            presenting = true
-        } else {
-            panel.setFrame(target, display: true)
-        }
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.14
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-        }
     }
 
     private func dismiss() {
-        guard let panel, presenting, !hiding else { return }
-        visibilityToken += 1
-        let token = visibilityToken
-        hiding = true
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
-            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            panel.animator().alphaValue = 0
-        } completionHandler: { [weak self] in
-            Task { @MainActor in
-                guard let self, self.visibilityToken == token else { return }
-                self.panel?.orderOut(nil)
-                self.presenting = false
-                self.hiding = false
-                self.model.expanded = false
-                self.model.highlightID = nil
-            }
-        }
-    }
-
-    private func wrapFrame() -> NSRect {
-        let bar = panelFrame(size: collapsedSize)
-        let width = min(bar.width, 120)
-        return NSRect(
-            x: bar.midX - width / 2,
-            y: bar.minY - 2,
-            width: width,
-            height: 2
-        )
+        guard expanded else { return }
+        expanded = false
+        model.highlightID = nil
+        model.expanded = false
     }
 
     private func panelFrame(size: NSSize) -> NSRect {

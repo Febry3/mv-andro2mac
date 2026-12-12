@@ -41,21 +41,21 @@ The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
 denying it produces a readable menu message instead of a crash.
 
-The menu bar also shows a compact two-line CPU/memory readout, sampled locally
-every two seconds. The menu lists CPU, memory, network throughput, disk usage
-and battery state (battery only on Macs that have one). These values come from
-the same sandbox-safe system APIs menu-bar monitors use; temperature, fan and
-GPU sensors are deliberately not read.
+The notch panel has a System tab with live CPU, memory, network, disk and
+battery readings, sampled locally every two seconds. These values come from the
+same sandbox-safe system APIs menu-bar monitors use; temperature, fan and GPU
+sensors are deliberately not read.
 
-At rest there is no top-notch component — only a super-thin 2pt black line below
-the menu bar, 120pt wide (narrower than the notch), with no dot or count.
-Hovering the notch/top-bar center still opens the full 360×392 panel with
-**Clipboard** and **Pairing** tabs; moving away returns to the thin line. The wrap passes clicks through, so it does not block the menu bar.
-The hover trigger still uses a 120 Hz mouse-position poll because macOS routes
-the menu-bar strip's input to the menu bar; opening/closing uses a short fade and
-a 250 ms leave grace. Clipboard keeps the last 12 text/image items in memory,
-newest first; rows can be dragged into other apps. Pairing has its own QR page.
-The camera cutout stays clear; the expanded body begins below the menu bar.
+At rest there is no visible notch component. Hovering the notch/top-bar center
+opens the full 360×392 panel with **Clipboard**, **System** and **Pairing** tabs;
+moving away hides it again. The panel is a non-activating window one level above
+the menu bar (`mainMenu + 3`), so the window itself receives hover in the notch
+strip — there is no mouse polling. Opening uses a 0.3 s intent delay and closing
+a 0.22 s leave grace; the notch frame animates with springs so the motion stays
+on the display's refresh rate, and the labels clear before the shape retracts.
+Clipboard keeps the last 12 text/image items in memory, newest first; rows can be
+dragged into other apps. Pairing has its own QR page. The camera cutout stays
+clear; the expanded body begins below the menu bar.
 
 ## Android
 
@@ -106,10 +106,10 @@ Verified on this machine:
   automatically.
 - A live text send copied byte-identical text to the Mac clipboard, and a live
   orientation/GPS JPEG pasted as a correctly oriented PNG with no metadata.
-- The native thin line is window-server verified at 120×2, x=696, y=32.
-  Hovering the top-center notch produced the 360×392 panel at x=576, y=0, and
-  moving away left only the 2pt line. The line is `ignoresMouseEvents`, so it
-  does not block menu-bar clicks.
+- The native panel is window-server verified with no resting component: the
+  only Tray window is a clear 185×32 hover target at x=663, y=0. Posting a real
+  mouse-move into the notch produced the 360×392 panel at x=576, y=0, and moving
+  away returned to the 185×32 target. No timer or mouse-position poll is used.
 - Live authenticated text and image sends populated the gallery at 1 of 12 and
   2 of 12 (verified on the previous panel layout; the gallery/store code is
   unchanged). Rows themselves were not manually dragged because synthetic

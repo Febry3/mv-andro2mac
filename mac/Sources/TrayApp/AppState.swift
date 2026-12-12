@@ -22,6 +22,7 @@ final class AppState: ObservableObject {
     let notch: NotchPanelController
 
     private var server: TrayServer?
+    private var statsSampler: SystemStatsSampler?
     private var expiryTimer: Timer?
     private let keychainQueue = DispatchQueue(label: "dev.febry.tray.keychain")
     private var refreshGeneration = 0
@@ -76,6 +77,14 @@ final class AppState: ObservableObject {
         }
         self.server = server
 
+        let statsSampler = SystemStatsSampler()
+        statsSampler.onSample = { [weak self] sample in
+            DispatchQueue.main.async {
+                self?.notchModel.stats = sample
+            }
+        }
+        self.statsSampler = statsSampler
+
         model.onPairingSelected = { [weak self] in
             self?.beginPairing(pinNotch: true)
         }
@@ -96,6 +105,7 @@ final class AppState: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             self?.notch.start()
             self?.server?.start()
+            self?.statsSampler?.start()
         }
     }
 
