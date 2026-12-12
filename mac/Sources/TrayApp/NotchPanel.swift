@@ -502,7 +502,7 @@ final class NotchPanelController {
 
     private func startMouseTracking() {
         mouseTimer?.invalidate()
-        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.pollMouse()
             }
@@ -530,7 +530,7 @@ final class NotchPanelController {
                 outsideTicks = 0
             } else {
                 outsideTicks += 1
-                if outsideTicks >= 5 {
+                if outsideTicks >= 30 { // 250 ms at 120 Hz
                     outsideTicks = 0
                     dismiss()
                 }

@@ -21,7 +21,7 @@ and no separate pairing surface in the notch.
   with a configurable top inset and edge clamping.
 - Replaced the transient arrival panel with `NotchPanelController`: a
   borderless, non-activating `NSPanel` at `.statusBar`. It is hidden at rest, so
-  the default top bar is unchanged. A 20 Hz mouse-position poll detects hovering
+  the default top bar is unchanged. A 120 Hz mouse-position poll detects hovering
   the notch/top-bar center and shows a 360×392 wrap that extends around the notch
   and hangs its body below the menu bar. The panel fades in/out (140/120 ms)
   instead of animating a clipped size, and hiding waits a 250 ms grace period so

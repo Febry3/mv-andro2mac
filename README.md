@@ -46,7 +46,7 @@ notch/top-bar center opens a 360×392 wrap panel with **Clipboard** and
 **Pairing** tabs; moving the pointer away hides it again. The hover zone is
 virtual (305×48 on this display) and draws nothing, so there is no extra height
 on the resting bar. Opening and closing use a short fade, the pointer is sampled
-20 times a second, and hiding waits a 250 ms grace period. Clipboard keeps the last 12 text/image items in memory,
+120 times a second, and hiding waits a 250 ms grace period. Clipboard keeps the last 12 text/image items in memory,
 newest first; rows can be dragged into other apps. Pairing has its own QR page.
 The camera cutout stays clear; the expanded body begins below the menu bar.
 
