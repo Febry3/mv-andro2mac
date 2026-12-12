@@ -8,44 +8,59 @@ final class PasteboardSink: ClipboardSink {
         self.pasteboard = pasteboard
     }
 
-    func write(_ item: ReceivedItem) throws {
+    /// Normalizes an image before anything else sees it. Text passes through.
+    func prepare(_ item: ReceivedItem) throws -> ReceivedItem {
+        switch item {
+        case .text:
+            return item
+        case .image(let data, let mime):
+            let png = try ImageTranscoder.png(from: data, mime: mime)
+            return .image(png, mime: "image/png")
+        }
+    }
+
+    func writePrepared(_ item: ReceivedItem) throws {
         switch item {
         case .text(let text):
             pasteboard.prepareForNewContents(with: .currentHostOnly)
             guard pasteboard.setString(text, forType: .string) else {
                 throw ClipboardError.clipboardFailed
             }
-        case .image(let data, let mime):
-            let png = try ImageTranscoder.png(from: data, mime: mime)
+        case .image(let png, _):
             pasteboard.prepareForNewContents(with: .currentHostOnly)
             guard pasteboard.setData(png, forType: .png) else {
                 throw ClipboardError.clipboardFailed
             }
             // Some apps prefer TIFF for pasted images. It is derived from the
             // already-clean PNG, so it carries no extra metadata.
-            if let image = NSImage(data: png), let tiff = image.tiffRepresentation {
+            if let image = NSImage(data: png),
+               let tiff = image.tiffRepresentation {
                 pasteboard.setData(tiff, forType: .tiff)
             }
         }
     }
+
+    func write(_ item: ReceivedItem) throws {
+        try writePrepared(prepare(item))
+    }
 }
 
-final class ArrivalNotifyingSink: ClipboardSink {
-    private let inner: ClipboardSink
-    private let onArrival: (ItemKind) -> Void
+/// Writes the clipboard first, then hands the normalized item to the gallery.
+final class TrayClipboardSink: ClipboardSink {
+    private let pasteboard: PasteboardSink
+    private let onPrepared: (ReceivedItem) -> Void
 
-    init(inner: ClipboardSink, onArrival: @escaping (ItemKind) -> Void) {
-        self.inner = inner
-        self.onArrival = onArrival
+    init(
+        pasteboard: PasteboardSink = PasteboardSink(),
+        onPrepared: @escaping (ReceivedItem) -> Void
+    ) {
+        self.pasteboard = pasteboard
+        self.onPrepared = onPrepared
     }
 
     func write(_ item: ReceivedItem) throws {
-        try inner.write(item)
-        switch item {
-        case .text:
-            onArrival(.text)
-        case .image:
-            onArrival(.image)
-        }
+        let prepared = try pasteboard.prepare(item)
+        try pasteboard.writePrepared(prepared)
+        onPrepared(prepared)
     }
 }

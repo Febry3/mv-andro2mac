@@ -15,7 +15,7 @@ struct MenuBarView: View {
         }
         Divider()
         Button("Pair phone…") {
-            state.beginPairing()
+            state.beginPairing(pinNotch: false)
             openWindow(id: "pair")
             NSApp.activate(ignoringOtherApps: true)
         }

@@ -5,7 +5,7 @@ public enum MacStoreError: Error {
     case keychain(OSStatus)
 }
 
-public final class KeychainPairingStore: PairingStore {
+public final class KeychainPairingStore: PairingStore, @unchecked Sendable {
     public let service: String
     public let account: String
 

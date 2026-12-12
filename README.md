@@ -3,7 +3,8 @@
 Tray moves text and images from an Android phone to a Mac over the local
 network, with no account, cloud or internet relay. It is one-way by design.
 
-- The Mac runs a menu-bar app that advertises itself with Bonjour.
+- The Mac runs a menu-bar app that advertises itself with Bonjour and shows a
+  pure-black notch extension below the menu bar.
 - The phone pairs once by scanning a QR code.
 - Sharing from Android opens a preview; an explicit **Send** opens one short
   authenticated, encrypted TCP connection and the Mac writes the item to the
@@ -39,6 +40,14 @@ open build/Tray.app
 The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
 denying it produces a readable menu message instead of a crash.
+
+At launch a pure-black strip wraps the top bar around the notch: on this
+1512pt display it is 305×48, with status in the left/right wings of a 32pt menu
+strip plus a 16pt hover lip below. Hovering expands it to 360×392 with
+**Clipboard** and **Pairing** tabs. Clipboard keeps the last 12 text/image items
+in memory, newest first; rows can be dragged into other apps. Pairing has its own
+QR page. The camera cutout stays clear; the expanded body begins below the menu
+bar.
 
 ## Android
 
@@ -79,8 +88,9 @@ risks rather than claimed as hardware passes.
 
 Verified on this machine:
 
-- 58 macOS tests, including the canonical vector, hostile-input rejection,
-  real-TCP loopback, Keychain, image orientation/metadata and notch placement.
+- 69 macOS tests, including the canonical vector, hostile-input rejection,
+  real-TCP loopback, Keychain, image orientation/metadata, gallery capacity,
+  and notch placement.
 - 63 Android JVM tests plus one opt-in live-Mac test; the opt-in test ran the
   real Android transport against the running Mac app and received an
   authenticated `ok`.
@@ -88,6 +98,17 @@ Verified on this machine:
   automatically.
 - A live text send copied byte-identical text to the Mac clipboard, and a live
   orientation/GPS JPEG pasted as a correctly oriented PNG with no metadata.
+- The native wrap was window-server verified at 305×48 (x=603, y=0) on the
+  notched display; hovering the lip expanded it to 360×392 (x=576, y=0) and
+  moving away collapsed it.
+- Live authenticated text and image sends populated the gallery at 1 of 12 and
+  2 of 12 (verified on the previous panel layout; the gallery/store code is
+  unchanged). Rows themselves were not manually dragged because synthetic
+  clicks/drags are blocked without accessibility permission.
+- A rebuilt ad-hoc app can trigger a macOS Keychain password prompt for an
+  existing test pairing; choose **Always Allow** or **Allow** once. The keychain
+  read runs off the main thread, so the panel still appears while the prompt is
+  open.
 - A full-duplex wire capture contained no readable payload, and the app logs
   contained no keys, pairing IDs or payloads.
 

@@ -127,4 +127,27 @@ final class ImageTranscoderTests: XCTestCase {
             XCTAssertEqual(error as? ClipboardError, .invalidPayload)
         }
     }
+
+    func testThumbnailFitsWithinRequestedSizeAndStripsMetadata() throws {
+        let jpeg = try makeJPEG(width: 4, height: 2, orientation: 1)
+        let png = try ImageTranscoder.thumbnailPNG(
+            from: jpeg,
+            mime: "image/jpeg",
+            maxPixelSize: 2
+        )
+        guard let source = CGImageSourceCreateWithData(png as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
+                as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+              let height = properties[kCGImagePropertyPixelHeight] as? NSNumber
+        else {
+            return XCTFail("thumbnail is not readable")
+        }
+        XCTAssertGreaterThan(width.intValue, 0)
+        XCTAssertGreaterThan(height.intValue, 0)
+        XCTAssertLessThanOrEqual(width.intValue, 2)
+        XCTAssertLessThanOrEqual(height.intValue, 2)
+        XCTAssertNil(properties[kCGImagePropertyGPSDictionary])
+        XCTAssertNil(properties[kCGImagePropertyOrientation])
+    }
 }

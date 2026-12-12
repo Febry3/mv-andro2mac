@@ -54,10 +54,12 @@ src/pages/                  documentation pages
 
 ## Relationship to the apps
 
-This site documents the intended design system; it is not wired into the Swift
-or Compose builds yet. The next implementation step is to generate matching
-`TrayTokens.swift` and `TrayTokens.kt` from `design/tokens.json`, then apply them
-to the new notch panel and the existing screens.
+The macOS notch extension and 12-item gallery are now implemented in Swift
+(`mac/Sources/TrayApp/NotchPanel.swift`). The native layout is the final
+**wrap** version: a top strip around the notch with a hover lip, plus a tabbed
+body below. This web demo still shows the earlier below-bar variant and needs a
+follow-up. Android is not wired to the design system, and native icon adoption
+is still pending.
 
 Icons use the free Hugeicons Stroke Rounded set through
 `@hugeicons/react` and `@hugeicons/core-free-icons`. The `TrayIcon` wrapper is

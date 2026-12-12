@@ -7,6 +7,26 @@ public enum ImageTranscoder {
     /// Preflights dimensions before a full decode, applies EXIF orientation and
     /// re-encodes to PNG with no metadata.
     public static func png(from data: Data, mime: String) throws -> Data {
+        let (source, width, height) = try decodedSource(data, mime: mime)
+        return try renderPNG(source: source, maxPixelSize: max(width, height))
+    }
+
+    /// A small PNG for the notch gallery. It uses the same validated,
+    /// orientation-corrected source and carries no metadata either.
+    public static func thumbnailPNG(
+        from data: Data,
+        mime: String,
+        maxPixelSize: Int = 192
+    ) throws -> Data {
+        guard maxPixelSize > 0 else { throw ClipboardError.invalidPayload }
+        let (source, _, _) = try decodedSource(data, mime: mime)
+        return try renderPNG(source: source, maxPixelSize: maxPixelSize)
+    }
+
+    private static func decodedSource(
+        _ data: Data,
+        mime: String
+    ) throws -> (CGImageSource, Int, Int) {
         guard ItemHeader.imageMIMETypes.contains(mime) else {
             throw ClipboardError.unsupportedType
         }
@@ -30,13 +50,18 @@ public enum ImageTranscoder {
         else {
             throw ClipboardError.invalidPayload
         }
+        return (source, width, height)
+    }
 
-        let maxDimension = max(width, height)
+    private static func renderPNG(
+        source: CGImageSource,
+        maxPixelSize: Int
+    ) throws -> Data {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
             kCGImageSourceShouldCacheImmediately: true,
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(

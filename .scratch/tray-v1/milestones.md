@@ -59,6 +59,13 @@ No phone is attached to this machine (`adb devices` is empty), so M5 cannot be
 executed yet. The fix records already mark every hardware-only item as a residual
 risk rather than a claimed pass.
 
+## Post-v1 extension
+
+The native macOS living notch, tabbed Clipboard/Pairing pages and 12-item
+clipboard gallery are implemented after v1. See
+`.scratch/tray-v1/fixes/09-living-notch.md`. M5 (real Android hardware) remains
+open.
+
 ## If your handoff has a different milestone list
 
 If the original ClipShare/Tray handoff defines M0/M1 as Mac-only and later

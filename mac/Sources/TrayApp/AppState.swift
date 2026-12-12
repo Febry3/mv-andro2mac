@@ -5,6 +5,8 @@ import TrayCore
 
 @MainActor
 final class AppState: ObservableObject {
+    static let shared = AppState()
+
     @Published private(set) var paired = false
     @Published private(set) var phoneLabel: String?
     @Published private(set) var advertising = false
@@ -15,22 +17,48 @@ final class AppState: ObservableObject {
     let macId: Data
     let store: KeychainPairingStore
     let offers = PairingOfferStore()
+    let recent: RecentItemsStore
+    let notchModel: NotchModel
+    let notch: NotchPanelController
 
     private var server: TrayServer?
-    private let panel = ArrivalPanelController()
     private var expiryTimer: Timer?
+    private let keychainQueue = DispatchQueue(label: "dev.febry.tray.keychain")
+    private var refreshGeneration = 0
 
     init() {
         let macId = MacIdentity.load()
         let store = KeychainPairingStore()
+        let recent = RecentItemsStore(capacity: 12)
+        let model = NotchModel()
+        let notch = NotchPanelController(model: model)
         self.macId = macId
         self.store = store
+        self.recent = recent
+        self.notchModel = model
+        self.notch = notch
 
-        let sink = ArrivalNotifyingSink(inner: PasteboardSink()) { [weak self] kind in
+        let sink = TrayClipboardSink { prepared in
+            let item: RecentItem
+            switch prepared {
+            case .text(let text):
+                item = .text(text)
+            case .image(let png, _):
+                let thumbnail = try? ImageTranscoder.thumbnailPNG(
+                    from: png,
+                    mime: "image/png"
+                )
+                item = .image(png: png, thumbnailPNG: thumbnail)
+            }
+
+            recent.add(item)
+            let items = recent.items
             DispatchQueue.main.async {
-                self?.panel.show(kind: kind)
+                model.recent = items
+                notch.arrive(item)
             }
         }
+
         let server = TrayServer(
             store: store,
             offers: offers,
@@ -42,24 +70,126 @@ final class AppState: ObservableObject {
             self?.statusMessage = message
         }
         server.pairingChanged = { [weak self] in
-            self?.refresh()
+            DispatchQueue.main.async {
+                self?.refresh()
+            }
         }
         self.server = server
+
+        model.onPairingSelected = { [weak self] in
+            self?.beginPairing(pinNotch: true)
+        }
+        model.onClipboardSelected = { [weak self] in
+            self?.notch.setPinned(false)
+        }
+        model.onCancelPair = { [weak self] in
+            self?.closePairing()
+        }
+        model.onClear = { [weak self] in
+            self?.clearRecent()
+        }
+        model.onUnpair = { [weak self] in
+            self?.unpair()
+        }
+
         refresh()
-        server.start()
+        DispatchQueue.main.async { [weak self] in
+            self?.notch.start()
+            self?.server?.start()
+        }
     }
 
     func refresh() {
-        let pairing = store.load()
-        paired = pairing != nil
-        phoneLabel = pairing?.phoneLabel
+        refreshGeneration += 1
+        let generation = refreshGeneration
+        let store = self.store
+        keychainQueue.async { [weak self] in
+            let pairing = store.load()
+            DispatchQueue.main.async {
+                guard let self, self.refreshGeneration == generation else { return }
+                self.apply(pairing)
+            }
+        }
     }
 
-    func beginPairing() {
+    private func apply(_ pairing: StoredPairing?) {
+        paired = pairing != nil
+        phoneLabel = pairing?.phoneLabel
+        notchModel.paired = paired
+        notchModel.phoneLabel = phoneLabel
+
+        if paired && notchModel.pairingActive {
+            closePairing()
+            notchModel.paired = paired
+            notchModel.phoneLabel = phoneLabel
+        }
+    }
+
+    func beginPairing(pinNotch: Bool = true) {
+        let current: PairingOffer
+        if let existing = offer,
+           existing.expiresAt > Date(),
+           !existing.used {
+            current = existing
+        } else {
+            stopExpiryTimer()
+            current = offers.create()
+            offer = current
+            startExpiryTimer()
+        }
+
+        secondsRemaining = max(
+            0,
+            Int(current.expiresAt.timeIntervalSinceNow.rounded(.up))
+        )
+        notchModel.pairingActive = true
+        notchModel.pairingExpired = false
+        notchModel.pairingSeconds = secondsRemaining
+        notchModel.pairingURI = PairingURI(
+            macId: macId,
+            pairingId: current.pairingId,
+            key: current.key
+        ).string
+
+        if pinNotch {
+            notchModel.page = .pairing
+            notch.setPinned(true)
+        }
+    }
+
+    func ensureOffer() {
+        if offer == nil {
+            beginPairing(pinNotch: false)
+        }
+    }
+
+    func closePairing() {
         stopExpiryTimer()
-        let newOffer = offers.create()
-        offer = newOffer
-        secondsRemaining = Int(Limits.pairingOfferLifetime)
+        offers.discard()
+        offer = nil
+        secondsRemaining = 0
+        notchModel.pairingActive = false
+        notchModel.pairingURI = nil
+        notchModel.pairingSeconds = 0
+        notchModel.pairingExpired = false
+        notchModel.page = .clipboard
+        notch.setPinned(false)
+    }
+
+    func unpair() {
+        try? store.delete()
+        closePairing()
+        clearRecent()
+        refresh()
+    }
+
+    func clearRecent() {
+        recent.clear()
+        notchModel.recent = []
+        notchModel.highlightID = nil
+    }
+
+    private func startExpiryTimer() {
         expiryTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
             [weak self] _ in
             Task { @MainActor in
@@ -68,30 +198,12 @@ final class AppState: ObservableObject {
         }
     }
 
-    func ensureOffer() {
-        if offer == nil {
-            beginPairing()
-        }
-    }
-
-    func closePairing() {
-        stopExpiryTimer()
-        offers.discard()
-        offer = nil
-    }
-
-    func unpair() {
-        try? store.delete()
-        offers.discard()
-        offer = nil
-        stopExpiryTimer()
-        refresh()
-    }
-
     private func tick() {
         guard let offer else { return }
         let remaining = Int(offer.expiresAt.timeIntervalSinceNow.rounded(.up))
         secondsRemaining = max(0, remaining)
+        notchModel.pairingSeconds = secondsRemaining
+        notchModel.pairingExpired = remaining <= 0
         if remaining <= 0 {
             stopExpiryTimer()
         }
