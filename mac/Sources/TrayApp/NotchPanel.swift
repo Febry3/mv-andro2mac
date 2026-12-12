@@ -407,6 +407,9 @@ final class NotchPanelController {
     private var pinned = false
     private var holdOpen = false
     private var outsideTicks = 0
+    private var presenting = false
+    private var hiding = false
+    private var visibilityToken = 0
     private var mouseTimer: Timer?
     private var holdWork: DispatchWorkItem?
     private var highlightWork: DispatchWorkItem?
@@ -473,7 +476,7 @@ final class NotchPanelController {
         self.pinned = pinned
         if pinned {
             holdOpen = false
-            if !model.expanded { setExpanded(true) }
+            present()
         }
     }
 
@@ -487,7 +490,7 @@ final class NotchPanelController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: hold)
 
         model.highlightID = item.id
-        if !model.expanded { setExpanded(true) }
+        present()
 
         highlightWork?.cancel()
         let highlight = DispatchWorkItem { [weak self] in
@@ -499,7 +502,7 @@ final class NotchPanelController {
 
     private func startMouseTracking() {
         mouseTimer?.invalidate()
-        let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.pollMouse()
             }
@@ -509,28 +512,33 @@ final class NotchPanelController {
     }
 
     private func pollMouse() {
-        guard panel != nil else { return }
+        guard let panel else { return }
         let mouse = NSEvent.mouseLocation
 
-        if model.expanded {
+        if presenting {
+            if hiding {
+                if panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
+                    present()
+                }
+                return
+            }
             if pinned || holdOpen {
                 outsideTicks = 0
                 return
             }
-            guard let frame = panel?.frame else { return }
-            if frame.insetBy(dx: -6, dy: -6).contains(mouse) {
+            if panel.frame.insetBy(dx: -6, dy: -6).contains(mouse) {
                 outsideTicks = 0
             } else {
                 outsideTicks += 1
-                if outsideTicks >= 3 {
+                if outsideTicks >= 5 {
                     outsideTicks = 0
-                    setExpanded(false)
+                    dismiss()
                 }
             }
         } else {
             outsideTicks = 0
             guard !pinned, hoverZone.contains(mouse) else { return }
-            setExpanded(true)
+            present()
         }
     }
 
@@ -546,35 +554,48 @@ final class NotchPanelController {
         )
     }
 
-    private func setExpanded(_ value: Bool) {
-        guard model.expanded != value else { return }
-        model.expanded = value
-        if !value {
-            model.highlightID = nil
-        }
+    private func present() {
         guard let panel else { return }
+        visibilityToken += 1
+        hiding = false
+        outsideTicks = 0
+        model.expanded = true
 
-        if value {
-            let collapsed = panelFrame(size: collapsedSize)
-            let target = panelFrame(size: expandedSize)
-            panel.setFrame(collapsed, display: false)
+        let target = panelFrame(size: expandedSize)
+        if !presenting {
+            panel.alphaValue = 0
+            panel.setFrame(target, display: false)
             panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.18
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().setFrame(target, display: true)
-            }
+            presenting = true
         } else {
-            let target = panelFrame(size: collapsedSize)
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.18
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().setFrame(target, display: true)
-            } completionHandler: { [weak self] in
-                Task { @MainActor in
-                    guard let self, !self.model.expanded else { return }
-                    self.panel?.orderOut(nil)
-                }
+            panel.setFrame(target, display: true)
+        }
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.14
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+        }
+    }
+
+    private func dismiss() {
+        guard let panel, presenting, !hiding else { return }
+        visibilityToken += 1
+        let token = visibilityToken
+        hiding = true
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.visibilityToken == token else { return }
+                self.panel?.orderOut(nil)
+                self.presenting = false
+                self.hiding = false
+                self.model.expanded = false
+                self.model.highlightID = nil
             }
         }
     }
