@@ -20,12 +20,12 @@ and no separate pairing surface in the notch.
 - Added `NotchPlacement` in TrayCore: centers the extension below the menu bar
   with a configurable top inset and edge clamping.
 - Replaced the transient arrival panel with `NotchPanelController`: a
-  borderless, non-activating `NSPanel` at `.statusBar`. It is hidden at rest, so
-  the default top bar is unchanged. A 120 Hz mouse-position poll detects hovering
-  the notch/top-bar center and shows a 360×392 wrap that extends around the notch
-  and hangs its body below the menu bar. The panel fades in/out (140/120 ms)
-  instead of animating a clipped size, and hiding waits a 250 ms grace period so
-  small pointer movement does not flicker it.
+  borderless, non-activating `NSPanel` at `.statusBar`. A narrow visible wrap
+  (notch + 20pt per side = 225×32 on this display) shows a paired dot and item
+  count and passes clicks through. A 120 Hz mouse-position poll detects hovering
+  the notch/top-bar center and fades in the 360×392 panel; leaving fades it back
+  to the narrow wrap. The body hangs below the menu bar, so the camera cutout is
+  never covered.
 - Added `NotchPanelView`: pure-black wrap bar with status in the left/right
   wings, a center spacer for the physical notch, Clipboard/Pairing tabs, a
   12-item scrolling gallery, QR page, Clear/Unpair, and `.onDrag` providers for
@@ -46,10 +46,10 @@ and no separate pairing surface in the notch.
   clamp). `ImageTranscoderTests` now also checks thumbnail size and metadata.
 - `swift build` and `./scripts/build-app.sh` succeed; the app is ad-hoc signed
   with the existing sandbox/network entitlements.
-- **Window server:** no Tray panel window was present at rest. Moving the pointer
-  to the top-center notch produced a 360×392 wrap at x=576, y=0; moving away
-  removed the window again. The default top bar remains unchanged, and the status
-  text sits in the wings on either side of the notch while open.
+- **Window server:** the narrow wrap was observed at 225×32, x=643, y=0. Moving
+  the pointer to the top-center notch produced the 360×392 panel at x=576, y=0
+  with the wrap still behind it; moving away returned to the width-225 wrap. The
+  wrap ignores mouse events, so it does not block menu-bar clicks.
 - **Live authenticated text:** a real protocol client sent
   `Notch gallery test 👋 https://example.com`; the clipboard contained the exact
   text, the panel expanded, and the gallery showed 1 of 12. This was captured on

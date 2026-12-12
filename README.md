@@ -41,12 +41,14 @@ The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
 denying it produces a readable menu message instead of a crash.
 
-The notch stays hidden at rest — the default top bar is unchanged. Hovering the
-notch/top-bar center opens a 360×392 wrap panel with **Clipboard** and
-**Pairing** tabs; moving the pointer away hides it again. The hover zone is
-virtual (305×48 on this display) and draws nothing, so there is no extra height
-on the resting bar. Opening and closing use a short fade, the pointer is sampled
-120 times a second, and hiding waits a 250 ms grace period. Clipboard keeps the last 12 text/image items in memory,
+A narrow black wrap sits around the notch at rest: on this display it is 225×32,
+just 20pt on each side of the cutout, showing a paired dot on the left and the
+item count on the right. Hovering the notch/top-bar center opens the full
+360×392 panel with **Clipboard** and **Pairing** tabs; moving away returns to the
+narrow wrap. The wrap passes clicks through, so it does not block the menu bar.
+The hover trigger still uses a 120 Hz mouse-position poll because macOS routes
+the menu-bar strip's input to the menu bar; opening/closing uses a short fade and
+a 250 ms leave grace. Clipboard keeps the last 12 text/image items in memory,
 newest first; rows can be dragged into other apps. Pairing has its own QR page.
 The camera cutout stays clear; the expanded body begins below the menu bar.
 
@@ -99,9 +101,10 @@ Verified on this machine:
   automatically.
 - A live text send copied byte-identical text to the Mac clipboard, and a live
   orientation/GPS JPEG pasted as a correctly oriented PNG with no metadata.
-- The native panel is window-server verified as absent at rest; hovering the
-  top-center notch area produced a 360×392 wrap at x=576, y=0, and moving away
-  removed it. The default top bar has no extra bar.
+- The native narrow wrap is window-server verified at 225×32, x=643, y=0.
+  Hovering the top-center notch produced the 360×392 panel at x=576, y=0, and
+  moving away left only the narrow wrap. The wrap is `ignoresMouseEvents`, so it
+  does not block menu-bar clicks.
 - Live authenticated text and image sends populated the gallery at 1 of 12 and
   2 of 12 (verified on the previous panel layout; the gallery/store code is
   unchanged). Rows themselves were not manually dragged because synthetic

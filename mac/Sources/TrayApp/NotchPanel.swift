@@ -367,6 +367,33 @@ struct NotchPanelView: View {
 }
 
 @MainActor
+private struct WrapBarView: View {
+    @ObservedObject var model: NotchModel
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Circle()
+                .fill(model.paired ? NotchPalette.green : NotchPalette.tertiary)
+                .frame(width: 6, height: 6)
+                .frame(maxWidth: .infinity)
+
+            if model.notchWidth > 0 {
+                Color.clear
+                    .frame(width: model.notchWidth)
+            }
+
+            Text("\(model.recent.count)")
+                .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                .foregroundStyle(NotchPalette.tertiary)
+                .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
+        .clipShape(NotchShape(bottomRadius: 17))
+    }
+}
+
+@MainActor
 private struct NotchQRCode: View {
     let uri: String
     @State private var image: NSImage?
@@ -404,6 +431,7 @@ private final class NotchPanel: NSPanel {
 final class NotchPanelController {
     private let model: NotchModel
     private var panel: NotchPanel?
+    private var wrapPanel: NotchPanel?
     private var pinned = false
     private var holdOpen = false
     private var outsideTicks = 0
@@ -417,7 +445,7 @@ final class NotchPanelController {
     private var collapsedSize: NSSize {
         NSSize(
             width: model.notchWidth > 0
-                ? min(360, model.notchWidth + 120)
+                ? model.notchWidth + 40
                 : 128,
             height: model.topStripHeight
         )
@@ -469,7 +497,42 @@ final class NotchPanelController {
         panel.contentView = hosting
         panel.setFrame(frame, display: true)
         self.panel = panel
+        createWrapPanel()
         startMouseTracking()
+    }
+
+    private func createWrapPanel() {
+        let frame = panelFrame(size: collapsedSize)
+        let wrap = NotchPanel(
+            contentRect: frame,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        wrap.level = .statusBar
+        wrap.isOpaque = false
+        wrap.backgroundColor = .clear
+        wrap.hasShadow = false
+        wrap.ignoresMouseEvents = true
+        wrap.hidesOnDeactivate = false
+        wrap.isReleasedWhenClosed = false
+        wrap.becomesKeyOnlyIfNeeded = true
+        wrap.animationBehavior = .none
+        wrap.collectionBehavior = [
+            .canJoinAllSpaces,
+            .fullScreenAuxiliary,
+            .stationary,
+            .ignoresCycle,
+        ]
+
+        let hosting = NSHostingView(rootView: WrapBarView(model: model))
+        hosting.frame = NSRect(origin: .zero, size: frame.size)
+        hosting.autoresizingMask = [.width, .height]
+        hosting.sizingOptions = []
+        wrap.contentView = hosting
+        wrap.setFrame(frame, display: true)
+        wrap.orderFrontRegardless()
+        self.wrapPanel = wrap
     }
 
     func setPinned(_ pinned: Bool) {
@@ -544,7 +607,7 @@ final class NotchPanelController {
 
     private var hoverZone: NSRect {
         guard let screen = targetScreen else { return .zero }
-        let width = collapsedSize.width
+        let width = collapsedSize.width + 8
         let height = model.topStripHeight + 16
         return NSRect(
             x: screen.frame.midX - width / 2,
