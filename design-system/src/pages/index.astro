@@ -1,0 +1,210 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { Image01Icon, TextIcon } from "@hugeicons/core-free-icons";
+import { TrayIcon } from "../components/react/TrayIcon";
+import tokens from "../../design/tokens.json";
+
+const dark = tokens.color.dark;
+const light = tokens.color.light;
+
+const palette = [
+  { name: "Accent", light: light.accent, dark: dark.accent },
+  { name: "Ink", light: light.ink, dark: dark.ink },
+  { name: "Canvas", light: light.canvas, dark: dark.canvas },
+  { name: "Success", light: light.success, dark: dark.success },
+  { name: "Warning", light: light.warning, dark: dark.warning },
+  { name: "Danger", light: light.danger, dark: dark.danger },
+];
+---
+
+<DocsLayout title="Overview">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Design system · v0.1 planning</p>
+      <h1 class="display">Quiet at the top.<br />Familiar in the hand.</h1>
+      <p class="lead">
+        The visual language for Tray's pure-black notch and its four-screen
+        Android app. One token set, two platforms, no decoration that does not
+        earn its place.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="/notch">Top notch design</a>
+        <a class="btn btn--secondary" href="/mobile">Mobile app</a>
+        <a class="btn btn--ghost" href="/tokens">Design tokens</a>
+      </div>
+      <p class="hero-meta">
+        Pure black · SF Pro + Inter · Hugeicons · 28px cards
+      </p>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-visual__menubar">
+        <strong>Tray</strong>
+        <span>File</span>
+        <span>Edit</span>
+        <span>View</span>
+        <span style="margin-left:auto;">Mon 18:24</span>
+      </div>
+      <div class="hero-visual__island">
+        <div class="hero-visual__rest">
+          <span class="hero-visual__dot"></span>
+          <span>Tray · Pixel 10a</span>
+          <span class="hero-visual__count">12</span>
+        </div>
+        <div class="hero-visual__rows">
+          <div class="hero-visual__row">
+          <span>
+            <TrayIcon icon={TextIcon} size={14} />
+          </span>
+          <span>
+            <b>https://example.com/design/notch</b>
+            <small>Text · just now</small>
+          </span>
+        </div>
+        <div class="hero-visual__row">
+          <span>
+            <TrayIcon icon={Image01Icon} size={14} />
+          </span>
+          <span>
+            <b>Screenshot</b>
+            <small>Image · 2 min ago</small>
+          </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Principles</h2>
+      <p>Five rules that keep the notch and the phone feeling like one product.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <span class="card-kicker">01 · Blend</span>
+        <h3>Pure black is the shell</h3>
+        <p>
+          The island is filled <code class="token-inline">#000000</code>, not a
+          translucent material. It should read as the notch growing downward.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">02 · Soft geometry</span>
+        <h3>Large radii, pill actions</h3>
+        <p>
+          Cards use 28px corners; controls use full pills. Depth comes from
+          hairlines, not heavy shadows.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">03 · One accent</span>
+        <h3>Blue acts. Green confirms.</h3>
+        <p>
+          Accent blue is for interaction. Green is reserved for paired and
+          success states; orange is attention.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">04 · Voice</span>
+        <h3>Sentence case, always</h3>
+        <p>
+          No all-caps labels, eyebrows or table headers. Weight and color carry
+          hierarchy; acronyms keep their letters.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">05 · No badge slop</span>
+        <h3>Text, not tinted capsules</h3>
+        <p>
+          Metadata is plain text separated by dots. Status is a dot plus a
+          sentence-case label. No decorative pill badges.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>What's inside</h2>
+      <p>Living documentation for the parts that exist, not a poster of them.</p>
+    </div>
+    <div class="grid grid-2">
+      <a class="card" href="/notch" style="color:inherit; text-decoration:none;">
+        <span class="card-kicker">Component</span>
+        <h3>Top notch</h3>
+        <p>
+          Extends the Mac's default notch from directly below it, without
+          covering the camera cutout. A 12-item clipboard page and a dedicated
+          pairing page sit behind a hover tab menu.
+        </p>
+      </a>
+      <a class="card" href="/mobile" style="color:inherit; text-decoration:none;">
+        <span class="card-kicker">Pattern</span>
+        <h3>Mobile app</h3>
+        <p>
+          Home, Pairing, Share and Result screens in a live phone frame. Light
+          and dark, with the Compose mapping for each component.
+        </p>
+      </a>
+      <a class="card" href="/components" style="color:inherit; text-decoration:none;">
+        <span class="card-kicker">Library</span>
+        <h3>Buttons &amp; cards</h3>
+        <p>
+          The shared primitives: buttons, cards, status, list rows, notices and
+          failure states.
+        </p>
+      </a>
+      <a class="card" href="/icons" style="color:inherit; text-decoration:none;">
+        <span class="card-kicker">Library</span>
+        <h3>Icons</h3>
+        <p>
+          Hugeicons Stroke Rounded on a 24×24 grid. One wrapper, four sizes, a
+          1.8 stroke and a searchable live gallery.
+        </p>
+      </a>
+      <a class="card" href="/color" style="color:inherit; text-decoration:none;">
+        <span class="card-kicker">Foundations</span>
+        <h3>Color, type &amp; space</h3>
+        <p>
+          The semantic palette, the seven type roles, 28px soft geometry and the
+          motion curves that connect both platforms.
+        </p>
+      </a>
+      <a class="card" href="/tokens" style="color:inherit; text-decoration:none;">
+        <span class="card-kicker">Reference</span>
+        <h3>Design tokens</h3>
+        <p>
+          Canonical JSON and generated CSS variables. The same values the future
+          Swift and Compose implementations should consume.
+        </p>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Core palette</h2>
+      <p>Light and dark are the same semantic roles with different values.</p>
+    </div>
+    <div class="swatch-grid">
+      {palette.map((item) => (
+        <div class="swatch">
+          <div class="swatch__chip" style={`background:${item.dark}`}></div>
+          <span class="swatch__name">{item.name}</span>
+          <span class="swatch__value">{item.dark} dark · {item.light} light</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="callout">
+      <strong>Current decision: dark is pure black.</strong> The collapsed
+      extension uses an opaque <code class="token-inline">#000000</code> fill,
+      sits flush under the menu bar and never covers the notch. Inner rows may
+      lift to <code class="token-inline">#0E0E10</code>; the outer shell never
+      does.
+    </div>
+  </section>
+</DocsLayout>

@@ -18,10 +18,11 @@ Canonical bytes: [`protocol/test-vector.json`](protocol/test-vector.json).
 ## Repository layout
 
 ```
-protocol/   spec, wire contract and shared test vector
-mac/        Swift package: TrayCore, menu-bar app, XCTest suite
-android/    Gradle project: Kotlin/Compose app, JVM unit tests
-.scratch/   tickets and per-ticket fix records
+protocol/       spec, wire contract and shared test vector
+mac/            Swift package: TrayCore, menu-bar app, XCTest suite
+android/        Gradle project: Kotlin/Compose app, JVM unit tests
+design-system/  Astro + React documentation for the design system
+.scratch/       tickets and per-ticket fix records
 ```
 
 ## macOS
@@ -54,6 +55,20 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Only `INTERNET`, network/multicast and local-network permissions are requested.
 The share activity is exported because Android requires it; it never sends on
 open, only on an explicit Send tap, and no `tray://` deep link is registered.
+
+## Design system
+
+The visual language is documented as a static Astro + React site in
+[`design-system/`](design-system/). It holds the shared tokens
+(`design/tokens.json`), the pure-black notch specification and live previews of
+the four mobile screens.
+
+```sh
+cd design-system
+npm install
+npm run dev       # http://127.0.0.1:4321
+npm run build     # static output in dist/
+```
 
 ## Verification
 

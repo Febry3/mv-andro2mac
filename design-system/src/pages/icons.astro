@@ -1,0 +1,222 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import IconGallery from "../components/react/IconGallery";
+import { TrayIcon, iconSizes, iconStroke } from "../components/react/TrayIcon";
+import {
+  Alert02Icon,
+  ArrowRight01Icon,
+  BatteryFullIcon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  ClipboardIcon,
+  ComputerIcon,
+  Copy01Icon,
+  Image01Icon,
+  InformationCircleIcon,
+  Link01Icon,
+  LockKeyIcon,
+  Moon02Icon,
+  QrCodeIcon,
+  RefreshIcon,
+  Search01Icon,
+  Settings01Icon,
+  Shield01Icon,
+  SignalFull02Icon,
+  SmartPhone01Icon,
+  Sun03Icon,
+  TextIcon,
+  Tick02Icon,
+  Upload01Icon,
+  Wifi01Icon,
+} from "@hugeicons/core-free-icons";
+import tokens from "../../design/tokens.json";
+
+const choices = [
+  { icon: TextIcon, name: "Text", use: "Text preview and text result" },
+  { icon: Image01Icon, name: "Image01", use: "Image preview and thumbnail" },
+  { icon: QrCodeIcon, name: "QrCode", use: "Pairing code" },
+  { icon: SmartPhone01Icon, name: "SmartPhone01", use: "This phone" },
+  { icon: ComputerIcon, name: "Computer", use: "Paired Mac" },
+  { icon: Upload01Icon, name: "Upload01", use: "Send action" },
+  { icon: CheckmarkCircle02Icon, name: "CheckmarkCircle02", use: "Copied / success" },
+  { icon: Alert02Icon, name: "Alert02", use: "Recoverable failure" },
+  { icon: LockKeyIcon, name: "LockKey", use: "Pairing key and secure storage" },
+  { icon: Wifi01Icon, name: "Wifi01", use: "Local discovery" },
+  { icon: ClipboardIcon, name: "Clipboard", use: "Clipboard result" },
+  { icon: ArrowRight01Icon, name: "ArrowRight01", use: "One-way flow" },
+];
+---
+
+<DocsLayout
+  title="Icons"
+  description="Hugeicons Stroke Rounded as the single icon system for Tray."
+>
+  <p class="eyebrow">Foundations</p>
+  <h1>Icons</h1>
+  <p class="lead">
+    Hugeicons Stroke Rounded is the canonical set: 24×24 grid, 1.8 stroke,
+    currentColor, and one family across the notch, the phone and this site.
+  </p>
+
+  <div class="callout" style="margin-top:24px;">
+    <strong>Source:</strong> the free{" "}
+    <a href="https://www.hugeicons.com/icons/stroke-rounded" target="_blank" rel="noreferrer">
+      Hugeicons Stroke Rounded
+    </a>{" "}
+    package: 6,000+ icons, MIT-licensed packages, free for personal and commercial
+    use. Tray does not need the Pro set.
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Live gallery</h2>
+      <p>Search the curated Tray set, then change size and stroke. These are the real components.</p>
+    </div>
+    <IconGallery client:load />
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Sizes</h2>
+      <p>Four sizes only. Pick by role, not by eye.</p>
+    </div>
+    <div class="grid grid-4">
+      {Object.entries(iconSizes).map(([name, size]) => (
+        <article class="card" style="display:grid; place-items:center; text-align:center; gap:10px;">
+          <span style="color:var(--ds-color-ink);">
+            <TrayIcon icon={TextIcon} size={size} />
+          </span>
+          <div>
+            <h3 style="text-transform:capitalize;">{name}</h3>
+            <span class="caption mono">{size}px</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Stroke</h2>
+      <p>1.8 is the default. 1.5 is for very small utility icons; 2.0 only for emphasis.</p>
+    </div>
+    <div class="grid grid-3">
+      {[1.5, 1.8, 2].map((value) => (
+        <article class="card" style="display:grid; place-items:center; gap:12px; text-align:center;">
+          <span style="color:var(--ds-color-ink);">
+            <TrayIcon icon={Settings01Icon} size={28} strokeWidth={value} />
+          </span>
+          <div>
+            <h3>{value}</h3>
+            <span class="caption">{value === iconStroke ? "Default" : "Exception"}</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Color</h2>
+      <p>Icons inherit <code class="token-inline">currentColor</code>. Never hard-code an icon fill.</p>
+    </div>
+    <div class="demo">
+      <div class="demo__body">
+        <div class="row" style="gap:28px;">
+          <span class="row" style="gap:8px; color:var(--ds-color-ink);">
+            <TrayIcon icon={TextIcon} size={20} /> Ink
+          </span>
+          <span class="row" style="gap:8px; color:var(--ds-color-secondary);">
+            <TrayIcon icon={TextIcon} size={20} /> Secondary
+          </span>
+          <span class="row" style="gap:8px; color:var(--ds-color-accent);">
+            <TrayIcon icon={Upload01Icon} size={20} /> Accent
+          </span>
+          <span class="row" style="gap:8px; color:var(--ds-color-success);">
+            <TrayIcon icon={CheckmarkCircle02Icon} size={20} /> Success
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Tray set</h2>
+      <p>The icons the product actually needs. Add new ones deliberately.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Icon</th>
+          <th>Name</th>
+          <th>Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        {choices.map((item) => (
+          <tr>
+            <td style="color:var(--ds-color-ink); width:48px;">
+              <TrayIcon icon={item.icon} size={20} />
+            </td>
+            <td><code>{item.name}</code></td>
+            <td>{item.use}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Usage</h2>
+      <p>One wrapper so size and stroke cannot drift between screens.</p>
+    </div>
+    <pre class="code-block"><code>{`import { HugeiconsIcon } from "@hugeicons/react";
+import { TextIcon } from "@hugeicons/core-free-icons";
+
+<HugeiconsIcon
+  icon={TextIcon}
+  size={20}
+  strokeWidth={1.8}
+  color="currentColor"
+/>
+
+// Tray wrapper
+<TrayIcon icon={TextIcon} size="md" />`}</code></pre>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Accessibility</h2>
+      <p>Most icons are decorative; the label lives on the control.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <h3>Decorative by default</h3>
+        <p>
+          <code class="token-inline">TrayIcon</code> sets
+          <code class="token-inline">aria-hidden</code> unless a
+          <code class="token-inline">label</code> is passed. Buttons still need
+          their own accessible name.
+        </p>
+      </article>
+      <article class="card">
+        <h3>Never the only signal</h3>
+        <p>
+          Success and failure combine an icon with text and color. An icon alone
+          is not enough for meaning.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="callout callout--warning">
+      <strong>Not yet applied to the native apps.</strong> Swift uses SF Symbols
+      and Compose uses Material icons today. The next step is to decide whether
+      to bundle the Hugeicons SVGs on both platforms or map each role to the
+      closest native symbol.
+    </div>
+  </section>
+</DocsLayout>

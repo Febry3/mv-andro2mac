@@ -1,0 +1,49 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import NotchDemo from "../components/react/NotchDemo";
+---
+
+<DocsLayout
+  title="Interactive notch"
+  description="A full-size playground for the notch extension."
+>
+  <p class="eyebrow">Playground</p>
+  <h1>Interactive notch</h1>
+  <p class="lead">
+    Hover the collapsed extension just below the menu bar to open the page menu.
+    It attaches under the notch without covering the camera cutout. Clipboard and
+    Pairing are separate tabs; the gallery scrolls and Clear empties it.
+  </p>
+
+  <div class="row" style="margin-top:22px;">
+    <a class="btn btn--secondary" href="/notch">Read the notch spec</a>
+  </div>
+
+  <section class="section" style="margin-top:28px;">
+    <NotchDemo playground client:load />
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>What to try</h2>
+      <p>Everything here uses the same React component as the spec page.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <span class="card-kicker">Hover</span>
+        <h3>Open the menu</h3>
+        <p>Move the pointer over the extension. It grows from 128×32 to 360×360 and reveals the tabs.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Tabs</span>
+        <h3>Clipboard / Pairing</h3>
+        <p>The active tab shows its label. Selecting Pairing swaps in the QR page and countdown.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Gallery</span>
+        <h3>12 items, then clear</h3>
+        <p>Scroll the list, then press Clear. The empty state appears and the count drops to 0 of 12.</p>
+      </article>
+    </div>
+  </section>
+</DocsLayout>

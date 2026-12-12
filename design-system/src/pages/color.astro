@@ -1,0 +1,172 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import tokens from "../../design/tokens.json";
+
+const light = Object.entries(tokens.color.light);
+const dark = Object.entries(tokens.color.dark);
+
+function parse(hex: string) {
+  if (!hex.startsWith("#")) return null;
+  const value = hex.slice(1);
+  if (value.length !== 6) return null;
+  return [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16) / 255);
+}
+
+function luminance(hex: string) {
+  const rgb = parse(hex);
+  if (!rgb) return null;
+  const [r, g, b] = rgb.map((v) =>
+    v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string) {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la == null || lb == null) return null;
+  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+  return ((hi + 0.05) / (lo + 0.05)).toFixed(1);
+}
+
+const lightInk = contrast(tokens.color.light.ink, tokens.color.light.canvas);
+const lightSecondary = contrast(
+  tokens.color.light.secondary,
+  tokens.color.light.canvas
+);
+const darkInk = contrast(tokens.color.dark.ink, tokens.color.dark.canvas);
+const darkSecondary = contrast(
+  tokens.color.dark.secondary,
+  tokens.color.dark.canvas
+);
+---
+
+<DocsLayout
+  title="Color"
+  description="Light and dark palettes, semantic roles and pure-black rules."
+>
+  <p class="eyebrow">Foundations</p>
+  <h1>Color</h1>
+  <p class="lead">
+    Two palettes, one set of semantic roles. Light is the phone's default; dark
+    is pure black so the notch reads as hardware, not as a widget.
+  </p>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Dark · pure black</h2>
+      <p>
+        The outer shell and canvas are <code class="token-inline">#000000</code>.
+        Inner content may lift, but the frame stays black.
+      </p>
+    </div>
+    <div class="swatch-grid">
+      {dark.map(([name, value]) => (
+        <div class="swatch">
+          <div class="swatch__chip" style={`background:${value}`}></div>
+          <span class="swatch__name">{name}</span>
+          <span class="swatch__value">{value}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Light · phone default</h2>
+      <p>
+        A soft canvas (<code class="token-inline">#F5F5F7</code>) with white
+        cards. This is the reference screenshot's card-on-light-page feel.
+      </p>
+    </div>
+    <div class="swatch-grid">
+      {light.map(([name, value]) => (
+        <div class="swatch">
+          <div class="swatch__chip" style={`background:${value}`}></div>
+          <span class="swatch__name">{name}</span>
+          <span class="swatch__value">{value}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Contrast</h2>
+      <p>Text pairs measured against the canvas they sit on.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Pair</th>
+          <th>Ratio</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Ink on light canvas</td>
+          <td class="mono">{lightInk}:1</td>
+          <td>Passes AAA for body text</td>
+        </tr>
+        <tr>
+          <td>Secondary on light canvas</td>
+          <td class="mono">{lightSecondary}:1</td>
+          <td>Passes AA for body text</td>
+        </tr>
+        <tr>
+          <td>Ink on pure black</td>
+          <td class="mono">{darkInk}:1</td>
+          <td>Passes AAA for body text</td>
+        </tr>
+        <tr>
+          <td>Secondary on pure black</td>
+          <td class="mono">{darkSecondary}:1</td>
+          <td>Passes AAA for body text</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Rules</h2>
+      <p>What pure black changes about building components.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <span class="card-kicker">Fill</span>
+        <h3>Opaque, never vibrant</h3>
+        <p>
+          A material or <code class="token-inline">NSVisualEffectView</code> over
+          black renders as dark gray. The notch shell is a filled black view.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Depth</span>
+        <h3>Hairlines instead of shadows</h3>
+        <p>
+          Shadows disappear on black. Use a 1px white-14% border and
+          <code class="token-inline">#0E0E10</code> inner rows.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Hierarchy</span>
+        <h3>Only content lifts</h3>
+        <p>
+          The shell is black. Recent rows, QR cards and hover states may use
+          <code class="token-inline">#0E0E10</code> or
+          <code class="token-inline">#1A1A1C</code>.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Accent</span>
+        <h3>Blue acts. Green confirms.</h3>
+        <p>
+          Accent blue is for interaction. Green is reserved for paired,
+          connected and success states.
+        </p>
+      </article>
+    </div>
+  </section>
+</DocsLayout>

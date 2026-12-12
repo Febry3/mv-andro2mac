@@ -1,0 +1,253 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import CopyButton from "../components/react/CopyButton";
+import tokens from "../../design/tokens.json";
+
+const colorNames = Object.keys(tokens.color.dark);
+
+function kebab(value: string) {
+  return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+const cssLines = [":root {"];
+for (const name of colorNames) {
+  cssLines.push(`  --ds-color-${kebab(name)}: ${tokens.color.light[name]};`);
+}
+cssLines.push(`  --ds-font-display: ${tokens.font.display};`);
+cssLines.push(`  --ds-font-text: ${tokens.font.text};`);
+for (const [role, value] of Object.entries(tokens.type)) {
+  cssLines.push(`  --ds-type-${role}-size: ${value.size}px;`);
+  cssLines.push(`  --ds-type-${role}-line: ${value.line}px;`);
+  cssLines.push(`  --ds-type-${role}-weight: ${value.weight};`);
+  cssLines.push(`  --ds-type-${role}-tracking: ${value.tracking}px;`);
+}
+for (const [name, value] of Object.entries(tokens.radius)) {
+  cssLines.push(`  --ds-radius-${kebab(name)}: ${value}px;`);
+}
+for (const [name, value] of Object.entries(tokens.space)) {
+  cssLines.push(`  --ds-space-${name}: ${value}px;`);
+}
+cssLines.push(`  --ds-motion-hover: ${tokens.motion.hover}ms;`);
+cssLines.push(`  --ds-motion-expand: ${tokens.motion.expand}ms;`);
+cssLines.push(`  --ds-motion-page: ${tokens.motion.page}ms;`);
+cssLines.push(`  --ds-ease: ${tokens.motion.ease};`);
+cssLines.push(`  --ds-ease-out: ${tokens.motion.easeOut};`);
+cssLines.push(`  --ds-spring: ${tokens.motion.spring};`);
+cssLines.push("}");
+cssLines.push("");
+cssLines.push('[data-theme="dark"] {');
+for (const name of colorNames) {
+  cssLines.push(`  --ds-color-${kebab(name)}: ${tokens.color.dark[name]};`);
+}
+cssLines.push("}");
+
+const css = cssLines.join("\n");
+---
+
+<DocsLayout
+  title="Design tokens"
+  description="The canonical JSON and generated CSS variables for colors, type, radii, spacing and motion."
+>
+  <p class="eyebrow">Reference</p>
+  <h1>Design tokens</h1>
+  <p class="lead">
+    One canonical file. The site consumes generated CSS variables; future Swift
+    and Compose themes should consume the same names and values.
+  </p>
+
+  <div class="row" style="margin-top:24px;">
+    <a class="btn btn--primary" href="/tokens.json" download>Download tokens.json</a>
+    <a class="btn btn--secondary" href="/color">See color</a>
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Color</h2>
+      <p>Semantic roles with light and dark values.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Light</th>
+          <th>Dark</th>
+          <th>CSS variable</th>
+        </tr>
+      </thead>
+      <tbody>
+        {colorNames.map((name) => (
+          <tr>
+            <td>{name}</td>
+            <td class="mono">{tokens.color.light[name]}</td>
+            <td class="mono">{tokens.color.dark[name]}</td>
+            <td><code>--ds-color-{kebab(name)}</code></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Typography</h2>
+      <p>Seven roles, two families, tabular numbers for time.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Size / line</th>
+          <th>Weight</th>
+          <th>Tracking</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(tokens.type).map(([role, value]) => (
+          <tr>
+            <td>{role[0].toUpperCase() + role.slice(1)}</td>
+            <td class="mono">{value.size} / {value.line}</td>
+            <td class="mono">{value.weight}</td>
+            <td class="mono">{value.tracking}px</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Radii &amp; spacing</h2>
+      <p>28px cards, 8–22px supporting radii, 4pt spacing grid.</p>
+    </div>
+    <div class="grid grid-2">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Radius</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          {Object.entries(tokens.radius).map(([name, value]) => (
+            <tr><td>{name}</td><td class="mono">{value}px</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <table class="doc-table">
+        <thead>
+          <tr><th>Space</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          {Object.entries(tokens.space).map(([name, value]) => (
+            <tr><td>space-{name}</td><td class="mono">{value}px</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Motion &amp; notch</h2>
+      <p>Short durations, two easings, one spring.</p>
+    </div>
+    <div class="grid grid-2">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Token</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>hover</td><td class="mono">{tokens.motion.hover}ms</td></tr>
+          <tr><td>expand</td><td class="mono">{tokens.motion.expand}ms</td></tr>
+          <tr><td>page</td><td class="mono">{tokens.motion.page}ms</td></tr>
+          <tr><td>ease</td><td class="mono">{tokens.motion.ease}</td></tr>
+          <tr><td>ease-out</td><td class="mono">{tokens.motion.easeOut}</td></tr>
+          <tr><td>spring</td><td class="mono">{tokens.motion.spring}</td></tr>
+        </tbody>
+      </table>
+      <table class="doc-table">
+        <thead>
+          <tr><th>Notch</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          {Object.entries(tokens.notch).map(([name, value]) => (
+            <tr>
+              <td>{name}</td>
+              <td class="mono">{typeof value === "number" ? `${value}px` : value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Icons</h2>
+      <p>Hugeicons Stroke Rounded, 24×24 grid, one default stroke.</p>
+    </div>
+    <div class="grid grid-2">
+      <table class="doc-table">
+        <thead>
+          <tr><th>Token</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>family</td><td class="mono">{tokens.icon.family}</td></tr>
+          <tr><td>stroke</td><td class="mono">{tokens.icon.stroke}</td></tr>
+          {Object.entries(tokens.icon.sizes).map(([name, value]) => (
+            <tr><td>size-{name}</td><td class="mono">{value}px</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <article class="card">
+        <span class="card-kicker">Usage</span>
+        <h3>One icon wrapper</h3>
+        <p>
+          Import from <code class="token-inline">@hugeicons/core-free-icons</code>
+          and render through <code class="token-inline">TrayIcon</code>. Sizes
+          are 16, 20, 24 and 32; the default stroke is 1.8.
+        </p>
+        <a class="btn btn--secondary btn--sm" href="/icons" style="margin-top:14px;">
+          Open icon gallery
+        </a>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Clipboard gallery</h2>
+      <p>Twelve items, previews only, memory only.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>capacity</td>
+          <td class="mono">{tokens.gallery.capacity}</td>
+          <td>Oldest drops when the 13th item arrives</td>
+        </tr>
+        <tr>
+          <td>text preview</td>
+          <td class="mono">{tokens.gallery.textPreviewLength} chars</td>
+          <td>Collapsed to a single line</td>
+        </tr>
+        <tr>
+          <td>thumbnail</td>
+          <td class="mono">{tokens.gallery.thumbnailPixels}px</td>
+          <td>PNG thumbnail stored in memory</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Generated CSS</h2>
+      <p>This block is generated from <code class="token-inline">design/tokens.json</code>.</p>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <CopyButton client:load text={css} label="Copy CSS" />
+    </div>
+    <pre class="code-block"><code>{css}</code></pre>
+  </section>
+</DocsLayout>

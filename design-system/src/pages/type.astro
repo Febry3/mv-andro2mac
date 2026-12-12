@@ -1,0 +1,135 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import tokens from "../../design/tokens.json";
+
+const samples: Record<string, string> = {
+  display: "Quiet at the top.",
+  title: "Pair your phone",
+  headline: "Mac on this network",
+  body: "Send text and images from this phone to your Mac's clipboard.",
+  callout: "The code works once. Closing this window discards it.",
+  label: "Send to Mac",
+  caption: "Expires in 01:58 · Text · just now",
+};
+
+const roles = Object.entries(tokens.type);
+---
+
+<DocsLayout
+  title="Typography"
+  description="SF Pro on Mac, Inter on Android, tight tracking and a quiet scale."
+>
+  <p class="eyebrow">Foundations</p>
+  <h1>Typography</h1>
+  <p class="lead">
+    SF Pro Display and SF Pro Text on the Mac, Inter on Android. The scale is
+    Apple-like: generous body size, tight tracking, and weight used for hierarchy
+    instead of many sizes.
+  </p>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Scale</h2>
+      <p>Roles, not arbitrary point sizes. Every screen consumes these seven roles.</p>
+    </div>
+    <div class="stack">
+      {roles.map(([role, value]) => (
+        <article class="card" style="padding: 20px 22px;">
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:14px;">
+            <span class="card-kicker" style="margin:0;">
+              {role[0].toUpperCase() + role.slice(1)}
+            </span>
+            <span class="caption mono">
+              {value.size}/{value.line} · {value.weight} · {value.tracking}px
+            </span>
+          </div>
+          <p
+            style={`margin:0; font-family: var(--ds-font-${role === "display" || role === "title" ? "display" : "text"}); font-size:${value.size}px; line-height:${value.line}px; font-weight:${value.weight}; letter-spacing:${value.tracking}px; color: var(--ds-color-ink);`}
+          >
+            {samples[role]}
+          </p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Stack</h2>
+      <p>System SF first on macOS, Inter as the cross-platform fallback.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <span class="card-kicker">Display</span>
+        <h3>SF Pro Display</h3>
+        <p>24px and above. Slightly positive tracking at large sizes.</p>
+        <pre class="code-block" style="margin-top:14px;">font-family: "SF Pro Display", -apple-system,
+  BlinkMacSystemFont, "Inter", sans-serif;</pre>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Text</span>
+        <h3>SF Pro Text</h3>
+        <p>Below 24px. Body tracking is -0.022em, matching the reference site.</p>
+        <pre class="code-block" style="margin-top:14px;">font-family: "SF Pro Text", -apple-system,
+  BlinkMacSystemFont, "Inter", sans-serif;</pre>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Casing</h2>
+      <p>Sentence case is a hard rule, not a preference.</p>
+    </div>
+    <div class="callout">
+      <strong>Rule: never use fully uppercase lettering.</strong> No
+      <code class="token-inline">text-transform: uppercase</code>, no
+      <code class="token-inline">font-variant: small-caps</code>, and no
+      manually typed all-caps labels. Use sentence case with weight and color for
+      hierarchy. Acronyms such as QR, MIT, HEIC and SF keep their letters.
+    </div>
+    <div class="grid grid-2" style="margin-top:18px;">
+      <article class="card">
+        <span class="card-kicker">Do</span>
+        <h3>Design system</h3>
+        <p>
+          Labels, eyebrows, table headers and navigation groups stay in sentence
+          case: “Pair your phone”, “Recent items”, “Design tokens”.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Don't</span>
+        <h3>All-caps labels</h3>
+        <p>
+          They compete with headings and lose readability at small sizes.
+          Uppercase transforms are blocked in the build.
+        </p>
+      </article>
+    </div>
+    <p class="caption" style="margin-top:14px;">
+      Enforced by <code class="token-inline">npm run check</code>; the build
+      fails if an uppercase transform is added.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Rules</h2>
+      <p>Small rules that keep the type calm.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <h3>Two families</h3>
+        <p>Display for headings, Text for everything else. No third face on screen.</p>
+      </article>
+      <article class="card">
+        <h3>Tabular numbers</h3>
+        <p>Countdowns, sizes and timestamps use tabular figures so they do not jitter.</p>
+      </article>
+      <article class="card">
+        <h3>Weight, not color</h3>
+        <p>Hierarchy comes from 400 vs 600. Secondary copy is the only deliberate color change.</p>
+      </article>
+    </div>
+  </section>
+</DocsLayout>

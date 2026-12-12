@@ -1,0 +1,100 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import tokens from "../../design/tokens.json";
+---
+
+<DocsLayout
+  title="Space & motion"
+  description="Radii, spacing, elevation and the motion curves used by both platforms."
+>
+  <p class="eyebrow">Foundations</p>
+  <h1>Space &amp; motion</h1>
+  <p class="lead">
+    Soft geometry and short motion. A 4pt spacing grid, 28px cards, full pills,
+    and a spring only where the notch grows.
+  </p>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Radii</h2>
+      <p>Rounded, but with a reason: cards, controls, and the notch shell each have a role.</p>
+    </div>
+    <div class="grid grid-3">
+      {Object.entries(tokens.radius).map(([name, value]) => (
+        <article class="card">
+          <div
+            style={`height:76px; border-radius:${Math.min(value, 38)}px; border:1px solid var(--ds-color-line); background:var(--ds-color-raised); margin-bottom:14px;`}
+          ></div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between;">
+            <h3 style="text-transform:capitalize;">
+              {name.replace(/([A-Z])/g, " $1")}
+            </h3>
+            <span class="caption mono">{value === 999 ? "999px / pill" : `${value}px`}</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Spacing</h2>
+      <p>A 4pt grid. Screens use 20–24px padding; cards use 20–24px inside.</p>
+    </div>
+    <div class="stack">
+      {Object.entries(tokens.space).map(([name, value]) => (
+        <div style="display:grid; grid-template-columns:76px 1fr 52px; gap:14px; align-items:center;">
+          <span class="caption mono" style="white-space:nowrap;">space-{name}</span>
+          <div style={`height:10px; width:${value * 6}px; max-width:100%; border-radius:999px; background:var(--ds-color-accent);`}></div>
+          <span class="caption mono" style="text-align:right;">{value}px</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Motion</h2>
+      <p>Fast enough to feel like a native control, slow enough to explain the change.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <span class="card-kicker">Hover</span>
+        <h3>{tokens.motion.hover}ms</h3>
+        <p>Buttons, rows and hover fills. Standard ease.</p>
+        <code class="token-inline">{tokens.motion.ease}</code>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Expand</span>
+        <h3>{tokens.motion.expand}ms</h3>
+        <p>The notch growing from collapsed to expanded.</p>
+        <code class="token-inline">{tokens.motion.easeOut}</code>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Arrival</span>
+        <h3>{tokens.motion.spring}</h3>
+        <p>A short spring for the arrival flash. Disabled under Reduce Motion.</p>
+        <span class="caption">Spring curve</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Elevation</h2>
+      <p>On black, elevation is a border first and a shadow second.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <span class="card-kicker">Light</span>
+        <h3>Ambient shadow</h3>
+        <pre class="code-block" style="margin-top:12px;">box-shadow: 0 12px 32px rgba(0,0,0,.08);</pre>
+      </article>
+      <article class="card" style="background:#000; border-color:rgba(255,255,255,.14);">
+        <span class="card-kicker" style="color:#a1a1a6;">Dark</span>
+        <h3 style="color:#f5f5f7;">Hairline border</h3>
+        <pre class="code-block" style="margin-top:12px; background:#0e0e10; border-color:rgba(255,255,255,.14); color:#f5f5f7;">border: 1px solid rgba(255,255,255,.14);</pre>
+      </article>
+    </div>
+  </section>
+</DocsLayout>

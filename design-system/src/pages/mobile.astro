@@ -1,0 +1,198 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import MobileDemo from "../components/react/MobileDemo";
+---
+
+<DocsLayout
+  title="Mobile app"
+  description="Home, Pairing, Share and Result screens for the Android app."
+>
+  <p class="eyebrow">Pattern · Android</p>
+  <h1>Mobile app</h1>
+  <p class="lead">
+    Four screens, one direction. The phone shares, previews, sends once, and
+    reports success only after the Mac's authenticated acknowledgement.
+  </p>
+
+  <section class="section">
+    <div class="flow">
+      <span class="flow__step">Share sheet</span>
+      <span class="flow__arrow" aria-hidden="true">→</span>
+      <span class="flow__step">Preview</span>
+      <span class="flow__arrow" aria-hidden="true">→</span>
+      <span class="flow__step flow__step--accent">Send</span>
+      <span class="flow__arrow" aria-hidden="true">→</span>
+      <span class="flow__step">Result</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Live demo</h2>
+      <p>Switch screens and phone theme. The layout and tokens match the planned Compose theme.</p>
+    </div>
+    <MobileDemo client:load />
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Screen specs</h2>
+      <p>Each screen has one job and one primary action.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <span class="card-kicker">01 · Home</span>
+        <h3>Am I ready?</h3>
+        <p>
+          Paired status, Mac label, discovery, and a single Find Mac action.
+          Local-network permission and the one-way boundary are explained inline.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">02 · Pairing</span>
+        <h3>Scan once</h3>
+        <p>
+          QR scanner, a plain-language expiry, and a path back. The QR is accepted
+          only from the in-app scanner.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">03 · Share</span>
+        <h3>Nothing sends on open</h3>
+        <p>
+          The share activity shows a preview. Send is the only network path;
+          Cancel finishes without a queue.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">04 · Result</span>
+        <h3>Only after “ok”</h3>
+        <p>
+          Success is shown after the Mac's authenticated acknowledgement. Every
+          failure is named in plain language with a next step.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Components</h2>
+      <p>The phone uses the same primitives at touch size.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Element</th>
+          <th>Spec</th>
+          <th>Used on</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Card</td>
+          <td>28dp radius · 16–20dp padding · 1dp hairline</td>
+          <td>Home, Pairing, Share</td>
+        </tr>
+        <tr>
+          <td>Primary button</td>
+          <td>Pill · 46dp min height · accent fill</td>
+          <td>Send, Pair, Done</td>
+        </tr>
+        <tr>
+          <td>Secondary button</td>
+          <td>Pill · 46dp · raised fill</td>
+          <td>Find Mac, Unpair, Cancel</td>
+        </tr>
+        <tr>
+          <td>Status</td>
+          <td>Dot + sentence-case label · green for paired</td>
+          <td>Home, Result</td>
+        </tr>
+        <tr>
+          <td>Notice</td>
+          <td>18dp radius · raised fill · 12–14sp</td>
+          <td>Home, failures</td>
+        </tr>
+        <tr>
+          <td>Preview</td>
+          <td>24dp radius · surface fill · single content block</td>
+          <td>Share</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Compose mapping</h2>
+      <p>Material 3 semantics, Tray tokens. Keep ripple and accessibility behaviour native.</p>
+    </div>
+    <pre class="code-block"><code>{`// Shapes
+MaterialTheme.shapes = Shapes(
+  small      = RoundedCornerShape(12.dp),
+  medium     = RoundedCornerShape(18.dp),
+  large      = RoundedCornerShape(28.dp),
+  extraLarge = RoundedCornerShape(32.dp),
+)
+
+// Card
+Surface(
+  shape = RoundedCornerShape(28.dp),
+  color = MaterialTheme.colorScheme.surface,
+  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+) { /* 20.dp padding */ }
+
+// Primary pill
+Button(
+  shape = RoundedCornerShape(50),
+  modifier = Modifier.heightIn(min = 46.dp),
+) { Text("Send") }
+
+// Typography
+// Inter (variable, bundled) for all roles.
+// Body: 17sp / 25sp / tracking -0.37sp.`}</code></pre>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Type and color in use</h2>
+      <p>The same roles as the Mac side, adapted to touch.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <span class="card-kicker">Display</span>
+        <h3 style="font-size:28px; letter-spacing:-0.02em;">Tray</h3>
+        <p>28sp / 600 on Home. The only large title in the flow.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Body</span>
+        <h3>17sp / 25sp</h3>
+        <p>Preview text and explanations. Tracking −0.022em.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Success</span>
+        <h3 style="color:var(--ds-color-success);">#3E9B5F</h3>
+        <p>Paired and copied. Never used for actions.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="callout">
+      <strong>Implementation note.</strong> The current Compose theme is teal
+      Material 3. Migrating to this system means replacing the palette and
+      typography in <code class="token-inline">TrayTheme.kt</code>, adding Inter
+      under <code class="token-inline">res/font/</code>, and keeping the existing
+      Material 3 component semantics.
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="callout callout--warning">
+      <strong>Open decisions.</strong> Whether Android defaults to light (as
+      shown), follows the system, or offers a manual switch; and whether Inter is
+      bundled for identical rendering or left as a fallback to the system sans.
+    </div>
+  </section>
+</DocsLayout>

@@ -1,0 +1,134 @@
+---
+import "../styles/tokens.generated.css";
+import "../styles/global.css";
+import ThemeToggle from "../components/react/ThemeToggle";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Tray design system and component documentation." } =
+  Astro.props;
+
+const path = (Astro.url.pathname.replace(/\/$/, "") || "/");
+
+const groups = [
+  {
+    label: "Start",
+    items: [{ href: "/", label: "Overview" }],
+  },
+  {
+    label: "Foundations",
+    items: [
+      { href: "/color", label: "Color" },
+      { href: "/type", label: "Typography" },
+      { href: "/icons", label: "Icons" },
+      { href: "/space", label: "Space & motion" },
+    ],
+  },
+  {
+    label: "Components",
+    items: [
+      { href: "/components", label: "Buttons & cards" },
+      { href: "/notch", label: "Top notch" },
+      { href: "/interactive-notch", label: "Interactive notch" },
+      { href: "/mobile", label: "Mobile app" },
+    ],
+  },
+  {
+    label: "Reference",
+    items: [{ href: "/tokens", label: "Design tokens" }],
+  },
+];
+
+const flat = groups.flatMap((group) => group.items);
+const isActive = (href: string) => path === href;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Tray Design</title>
+    <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap"
+    />
+    <script is:inline>
+      (() => {
+        try {
+          const query = new URLSearchParams(location.search).get("theme");
+          if (query === "light" || query === "dark") {
+            document.documentElement.dataset.theme = query;
+            return;
+          }
+          const saved = localStorage.getItem("tray-ds-theme");
+          if (saved === "light" || saved === "dark") {
+            document.documentElement.dataset.theme = saved;
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="ds-shell">
+      <aside class="ds-sidebar">
+        <a class="ds-brand" href="/">
+          <span class="ds-mark" aria-hidden="true"></span>
+          <span>Tray Design</span>
+        </a>
+
+        <nav class="ds-nav-mobile" aria-label="Sections">
+          {flat.map((item) => (
+            <a href={item.href} aria-current={isActive(item.href) ? "page" : undefined}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        {groups.map((group) => (
+          <div class="ds-nav-group-wrap">
+            <div class="ds-nav-group">{group.label}</div>
+            <nav class="ds-nav" aria-label={group.label}>
+              {group.items.map((item) => (
+                <a
+                  href={item.href}
+                  aria-current={isActive(item.href) ? "page" : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        ))}
+
+        <div class="ds-nav-group" style="margin-top: 18px;">Version</div>
+        <p class="caption" style="padding: 0 10px;">
+          v0.1 · planning
+        </p>
+      </aside>
+
+      <div class="ds-main">
+        <header class="ds-topbar">
+          <div class="ds-breadcrumb">
+            Design system&nbsp;/&nbsp;<b>{title}</b>
+          </div>
+          <ThemeToggle client:load />
+        </header>
+
+        <main class="ds-content">
+          <slot />
+        </main>
+
+        <footer class="ds-footer">
+          Tray Design System · pure black, soft geometry, one accent.
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>

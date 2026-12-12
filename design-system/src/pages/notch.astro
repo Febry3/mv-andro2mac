@@ -1,0 +1,349 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import NotchDemo from "../components/react/NotchDemo";
+import tokens from "../../design/tokens.json";
+---
+
+<DocsLayout
+  title="Top notch"
+  description="The pure-black living notch: collapsed, expanded and pairing states."
+>
+  <p class="eyebrow">Component · macOS</p>
+  <h1>Top notch</h1>
+  <p class="lead">
+    A persistent, non-activating extension of the Mac's default notch. It attaches
+    flush against the bottom edge of the menu bar, directly below the camera
+    cutout, and opens on hover into a tabbed panel: a 12-item clipboard gallery
+    and a dedicated pairing page. It never covers the notch or the menu bar.
+  </p>
+
+  <div class="row" style="margin-top:22px;">
+    <a class="btn btn--secondary" href="/interactive-notch">Open interactive playground</a>
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Live demo</h2>
+      <p>Switch state and menu-bar appearance. Collapsed is a compact 128×32 extension directly below the menu bar; hover it to reveal the page menu, then switch between Clipboard and Pairing.</p>
+    </div>
+    <NotchDemo client:load />
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Anatomy</h2>
+      <p>Three layers: shell, resting row and expandable body.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <span class="card-kicker">01 · Shell</span>
+        <h3>Pure black, below the notch</h3>
+        <p>
+          Opaque <code class="token-inline">#000000</code>, square top corners
+          flush against the menu bar bottom, 17pt bottom corners collapsed and
+          22pt expanded. It never covers the camera cutout or the menu bar.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">02 · Resting row</span>
+        <h3>Status only</h3>
+        <p>
+          32pt collapsed: a green/gray paired dot, “Tray”, and a count of
+          in-memory items. Attached below the menu bar; no content until hover.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">03 · Clipboard page</span>
+        <h3>Deliberate hover</h3>
+        <p>
+          The tab menu appears on hover. Clipboard is the default page: a
+          scrollable 12-item gallery with Clear and Unpair.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">04 · Pairing page</span>
+        <h3>Its own tab</h3>
+        <p>
+          Pairing no longer shares the clipboard body. Selecting the QR tab swaps
+          in the QR, expiry countdown and Cancel.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Geometry</h2>
+      <p>Numbers are shared with the design tokens, not hard-coded per screen.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Collapsed</th>
+          <th>Expanded / pairing</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Height</td>
+          <td class="mono">{tokens.notch.flatCollapsedHeight}pt</td>
+          <td class="mono">{tokens.notch.expandedHeight}pt</td>
+        </tr>
+        <tr>
+          <td>Width</td>
+          <td class="mono">{tokens.notch.flatCollapsedWidth}pt</td>
+          <td class="mono">{tokens.notch.expandedWidth}pt</td>
+        </tr>
+        <tr>
+          <td>Corners</td>
+          <td class="mono">
+            square top · {tokens.notch.flatCollapsedRadius}pt bottom
+          </td>
+          <td class="mono">
+            square top · {tokens.radius.notchExpanded}pt bottom
+          </td>
+        </tr>
+        <tr>
+          <td>Top offset</td>
+          <td class="mono">{tokens.notch.flatCollapsedTopGap}pt (below menu bar)</td>
+          <td class="mono">{tokens.notch.flatCollapsedTopGap}pt (below menu bar)</td>
+        </tr>
+        <tr>
+          <td>Position</td>
+          <td colspan="2">
+            Centered, directly below the notch. Never over the camera cutout.
+          </td>
+        </tr>
+        <tr>
+          <td>Resting content</td>
+          <td colspan="2">
+            Status dot, “Tray” and the item count only. No phone label in the
+            collapsed extension.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Clipboard gallery</h2>
+      <p>Twelve items, newest first, previews only, memory only.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <span class="card-kicker">Capacity</span>
+        <h3>12 items</h3>
+        <p>
+          Text and images share one ring. The 13th arrival drops the oldest item
+          so the gallery never grows past 12.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Content</span>
+        <h3>Preview, not payload</h3>
+        <p>
+          Text is clamped to {tokens.gallery.textPreviewLength} characters;
+          images are {tokens.gallery.thumbnailPixels}px thumbnails. Full payloads
+          are not retained for the gallery.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Storage</span>
+        <h3>Memory only</h3>
+        <p>
+          Cleared on quit and on unpair. Nothing is written to disk, matching the
+          no-payload-on-disk rule.
+        </p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Order</span>
+        <h3>Newest first</h3>
+        <p>
+          Arrivals go to the top. The list scrolls inside the fixed 360pt panel,
+          below the tab menu, with a thin scrollbar and no fade masks.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <div class="callout" style="margin-top:20px;">
+    <strong>Compact resting state.</strong> The extension sits flush under the
+    menu bar and is only 128pt wide, so it never covers the notch, the camera
+    cutout, or the menu-bar items. It also stays clear of any edge defect on the
+    panel, including a dead pixel near the top-right corner.
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>States</h2>
+      <p>One shell, four behaviours.</p>
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>State</th>
+          <th>Trigger</th>
+          <th>Behaviour</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Collapsed</td>
+          <td>Launch, mouse exit, 3s after arrival</td>
+          <td>
+            Compact 128×32 extension, flush under the menu bar. Status dot and
+            item count only.
+          </td>
+        </tr>
+        <tr>
+          <td>Hover</td>
+          <td>Pointer enters the shell</td>
+          <td>Expands to 360×360 and reveals the page menu.</td>
+        </tr>
+        <tr>
+          <td>Arrival</td>
+          <td>Authenticated item written to clipboard</td>
+          <td>
+            Adds to the top of the gallery; at 12, the oldest drops. Expands,
+            highlights the new row, collapses after 3s unless hovering.
+          </td>
+        </tr>
+        <tr>
+          <td>Pairing</td>
+          <td>Pairing tab selected</td>
+          <td>Swaps to the pairing page with QR and countdown; Cancel returns to Clipboard.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Pure black rules</h2>
+      <p>What keeps the extension reading as the physical notch.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <h3>Do</h3>
+        <p>
+          Fill the shell with <code class="token-inline">#000000</code>; use
+          <code class="token-inline">#0E0E10</code> for rows; keep the top edge
+          flush with the menu bar bottom and the bottom corners rounded. Never
+          draw into the notch area.
+        </p>
+      </article>
+      <article class="card">
+        <h3>Don't</h3>
+        <p>
+          Don't use <code class="token-inline">.ultraThinMaterial</code>, don't
+          add a gray outer card, don't draw into the notch area or cover the
+          camera cutout, and don't put content in the resting state.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Motion</h2>
+      <p>Growth is short and directional; the arrival flash is the only spring.</p>
+    </div>
+    <div class="grid grid-3">
+      <article class="card">
+        <span class="card-kicker">Hover</span>
+        <h3>{tokens.motion.hover}ms</h3>
+        <p>Hover fill and button state.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Expand</span>
+        <h3>{tokens.motion.expand}ms</h3>
+        <p>Width, height and corner radius together.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">Arrival</span>
+        <h3>3s</h3>
+        <p>Expanded confirmation, then collapse unless hovered.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Accessibility</h2>
+      <p>The extension is a confirmation surface, not the only path to any action.</p>
+    </div>
+    <div class="grid grid-2">
+      <article class="card">
+        <h3>No focus theft</h3>
+        <p>
+          The panel never becomes key or main. Hover is optional; the menu bar
+          duplicates Pair and Unpair.
+        </p>
+      </article>
+      <article class="card">
+        <h3>Content only on intent</h3>
+        <p>
+          Previews never appear in the resting or automatic arrival state. They
+          require a deliberate hover.
+        </p>
+      </article>
+      <article class="card">
+        <h3>Reduce Motion</h3>
+        <p>
+          The spring is replaced by a short fade; the panel still expands but
+          does not bounce.
+        </p>
+      </article>
+      <article class="card">
+        <h3>Readable contrast</h3>
+        <p>
+          Primary text is <code class="token-inline">#F5F5F7</code> on black
+          (≈19:1); secondary is <code class="token-inline">#A1A1A6</code> (≈9:1).
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>macOS implementation</h2>
+      <p>The panel is an AppKit window hosting SwiftUI; the tokens are shared with the phone.</p>
+    </div>
+    <pre class="code-block"><code>// Shape
+NSPanel(
+  contentRect: frame,
+  styleMask: [.borderless, .nonactivatingPanel],
+  backing: .buffered,
+  defer: false
+)
+panel.level = .statusBar
+panel.hidesOnDeactivate = false
+panel.becomesKeyOnlyIfNeeded = true
+panel.collectionBehavior = [
+  .canJoinAllSpaces, .fullScreenAuxiliary,
+  .stationary, .ignoresCycle
+]
+panel.orderFrontRegardless()
+
+// Behaviour
+// collapsed: 128 × 32pt, top = 32pt (menu bar bottom)
+// hover:     expand to 360 × 360, 180ms ease-out
+// tabs:      Clipboard (default) and Pairing pages
+// arrival:   expand, highlight, collapse after 3s
+// pairing:   QR + countdown on its own tab
+// note:      never draw over the notch or camera cutout</code></pre>
+  </section>
+
+  <section class="section">
+    <div class="callout callout--warning">
+      <strong>Decided.</strong> The panel extends the Mac's default notch from
+      directly below it: flush against the menu bar bottom, square top corners and
+      rounded bottom. It never overlaps the camera cutout or covers the menu bar.
+      The remaining open question is the success green
+      (<code class="token-inline">#30D158</code> native vs
+      <code class="token-inline">#71BA7E</code> softer).
+    </div>
+  </section>
+</DocsLayout>
