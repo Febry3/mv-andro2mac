@@ -20,14 +20,15 @@ and no separate pairing surface in the notch.
 - Added `NotchPlacement` in TrayCore: centers the extension below the menu bar
   with a configurable top inset and edge clamping.
 - Replaced the transient arrival panel with `NotchPanelController`: a
-  borderless, non-activating `NSPanel` at `.statusBar`. It starts at the top
-  edge and wraps the menu bar around the notch: 305×48 on this display (32 pt
-  strip + 16 pt hover lip), expanding to 360×392.
+  borderless, non-activating `NSPanel` at `.statusBar`. It is hidden at rest, so
+  the default top bar is unchanged. A mouse-position poll detects hovering the
+  notch/top-bar center and shows a 360×392 wrap that extends around the notch and
+  hangs its body below the menu bar.
 - Added `NotchPanelView`: pure-black wrap bar with status in the left/right
-  wings, a center spacer for the physical notch, a hover lip below the menu
-  strip, Clipboard/Pairing tabs, a 12-item scrolling gallery, QR page,
-  Clear/Unpair, and `.onDrag` providers for text and PNG rows. The expanded body
-  begins below the menu bar, so content never sits under the camera.
+  wings, a center spacer for the physical notch, Clipboard/Pairing tabs, a
+  12-item scrolling gallery, QR page, Clear/Unpair, and `.onDrag` providers for
+  text and PNG rows. The expanded body begins below the menu bar, so content
+  never sits under the camera.
 - Pairing now has its own notch page. Selecting the Pairing tab reuses a live
   offer or creates one, pins the panel open, and shows the QR with countdown and
   Cancel. The existing Pair window remains as a fallback.
@@ -43,10 +44,10 @@ and no separate pairing surface in the notch.
   clamp). `ImageTranscoderTests` now also checks thumbnail size and metadata.
 - `swift build` and `./scripts/build-app.sh` succeed; the app is ad-hoc signed
   with the existing sandbox/network entitlements.
-- **Window server:** the Tray wrap was observed at 305×48, x=603, y=0 on the
-  1512×982 notched display. Moving the pointer onto the 16 pt hover lip expanded
-  it to 360×392 at x=576, y=0; moving away restored 305×48. The status text sits
-  in the wings on either side of the notch.
+- **Window server:** no Tray panel window was present at rest. Moving the pointer
+  to the top-center notch produced a 360×392 wrap at x=576, y=0; moving away
+  removed the window again. The default top bar remains unchanged, and the status
+  text sits in the wings on either side of the notch while open.
 - **Live authenticated text:** a real protocol client sent
   `Notch gallery test 👋 https://example.com`; the clipboard contained the exact
   text, the panel expanded, and the gallery showed 1 of 12. This was captured on

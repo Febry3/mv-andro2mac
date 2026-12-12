@@ -41,13 +41,13 @@ The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
 denying it produces a readable menu message instead of a crash.
 
-At launch a pure-black strip wraps the top bar around the notch: on this
-1512pt display it is 305×48, with status in the left/right wings of a 32pt menu
-strip plus a 16pt hover lip below. Hovering expands it to 360×392 with
-**Clipboard** and **Pairing** tabs. Clipboard keeps the last 12 text/image items
-in memory, newest first; rows can be dragged into other apps. Pairing has its own
-QR page. The camera cutout stays clear; the expanded body begins below the menu
-bar.
+The notch stays hidden at rest — the default top bar is unchanged. Hovering the
+notch/top-bar center opens a 360×392 wrap panel with **Clipboard** and
+**Pairing** tabs; moving the pointer away hides it again. The hover zone is
+virtual (305×48 on this display) and draws nothing, so there is no extra height
+on the resting bar. Clipboard keeps the last 12 text/image items in memory,
+newest first; rows can be dragged into other apps. Pairing has its own QR page.
+The camera cutout stays clear; the expanded body begins below the menu bar.
 
 ## Android
 
@@ -98,9 +98,9 @@ Verified on this machine:
   automatically.
 - A live text send copied byte-identical text to the Mac clipboard, and a live
   orientation/GPS JPEG pasted as a correctly oriented PNG with no metadata.
-- The native wrap was window-server verified at 305×48 (x=603, y=0) on the
-  notched display; hovering the lip expanded it to 360×392 (x=576, y=0) and
-  moving away collapsed it.
+- The native panel is window-server verified as absent at rest; hovering the
+  top-center notch area produced a 360×392 wrap at x=576, y=0, and moving away
+  removed it. The default top bar has no extra bar.
 - Live authenticated text and image sends populated the gallery at 1 of 12 and
   2 of 12 (verified on the previous panel layout; the gallery/store code is
   unchanged). Rows themselves were not manually dragged because synthetic

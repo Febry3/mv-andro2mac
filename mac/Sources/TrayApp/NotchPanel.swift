@@ -24,7 +24,6 @@ final class NotchModel: ObservableObject {
     @Published var notchWidth: CGFloat = 0
     @Published var topStripHeight: CGFloat = 32
 
-    var onHover: (Bool) -> Void = { _ in }
     var onPairingSelected: () -> Void = {}
     var onClipboardSelected: () -> Void = {}
     var onCancelPair: () -> Void = {}
@@ -39,8 +38,6 @@ final class NotchModel: ObservableObject {
         }
     }
 }
-
-private let notchHoverLipHeight: CGFloat = 16
 
 private enum NotchPalette {
     static let ink = Color(red: 0.96, green: 0.96, blue: 0.97)
@@ -88,18 +85,12 @@ struct NotchPanelView: View {
             topStrip
             if model.expanded {
                 expandedContent
-            } else {
-                // A small lip below the menu-bar strip gives the pointer a
-                // reliable hover target; the menu bar owns its own strip.
-                Color.clear
-                    .frame(height: notchHoverLipHeight)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.black)
         .clipShape(NotchShape(bottomRadius: bottomRadius))
         .contentShape(Rectangle())
-        .onHover { model.onHover($0) }
     }
 
     /// The bar that wraps the menu bar around the physical notch. The middle
@@ -413,9 +404,11 @@ private final class NotchPanel: NSPanel {
 final class NotchPanelController {
     private let model: NotchModel
     private var panel: NotchPanel?
-    private var hovering = false
     private var pinned = false
-    private var collapseWork: DispatchWorkItem?
+    private var holdOpen = false
+    private var outsideTicks = 0
+    private var mouseTimer: Timer?
+    private var holdWork: DispatchWorkItem?
     private var highlightWork: DispatchWorkItem?
 
     private var collapsedSize: NSSize {
@@ -423,7 +416,7 @@ final class NotchPanelController {
             width: model.notchWidth > 0
                 ? min(360, model.notchWidth + 120)
                 : 128,
-            height: model.topStripHeight + notchHoverLipHeight
+            height: model.topStripHeight
         )
     }
 
@@ -436,9 +429,6 @@ final class NotchPanelController {
 
     init(model: NotchModel) {
         self.model = model
-        model.onHover = { [weak self] inside in
-            self?.hoverChanged(inside)
-        }
     }
 
     func start() {
@@ -475,22 +465,27 @@ final class NotchPanelController {
         hosting.sizingOptions = []
         panel.contentView = hosting
         panel.setFrame(frame, display: true)
-        panel.orderFrontRegardless()
         self.panel = panel
+        startMouseTracking()
     }
 
     func setPinned(_ pinned: Bool) {
         self.pinned = pinned
         if pinned {
-            cancelCollapse()
+            holdOpen = false
             if !model.expanded { setExpanded(true) }
-        } else if !hovering {
-            scheduleCollapse()
         }
     }
 
     func arrive(_ item: RecentItem) {
-        cancelCollapse()
+        holdOpen = true
+        holdWork?.cancel()
+        let hold = DispatchWorkItem { [weak self] in
+            self?.holdOpen = false
+        }
+        holdWork = hold
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: hold)
+
         model.highlightID = item.id
         if !model.expanded { setExpanded(true) }
 
@@ -500,18 +495,55 @@ final class NotchPanelController {
         }
         highlightWork = highlight
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: highlight)
-
-        scheduleCollapse(after: 3)
     }
 
-    private func hoverChanged(_ inside: Bool) {
-        hovering = inside
-        if inside {
-            cancelCollapse()
-            if !model.expanded { setExpanded(true) }
-        } else {
-            scheduleCollapse()
+    private func startMouseTracking() {
+        mouseTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.pollMouse()
+            }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        mouseTimer = timer
+    }
+
+    private func pollMouse() {
+        guard panel != nil else { return }
+        let mouse = NSEvent.mouseLocation
+
+        if model.expanded {
+            if pinned || holdOpen {
+                outsideTicks = 0
+                return
+            }
+            guard let frame = panel?.frame else { return }
+            if frame.insetBy(dx: -6, dy: -6).contains(mouse) {
+                outsideTicks = 0
+            } else {
+                outsideTicks += 1
+                if outsideTicks >= 3 {
+                    outsideTicks = 0
+                    setExpanded(false)
+                }
+            }
+        } else {
+            outsideTicks = 0
+            guard !pinned, hoverZone.contains(mouse) else { return }
+            setExpanded(true)
+        }
+    }
+
+    private var hoverZone: NSRect {
+        guard let screen = targetScreen else { return .zero }
+        let width = collapsedSize.width
+        let height = model.topStripHeight + 16
+        return NSRect(
+            x: screen.frame.midX - width / 2,
+            y: screen.frame.maxY - height,
+            width: width,
+            height: height
+        )
     }
 
     private func setExpanded(_ value: Bool) {
@@ -521,28 +553,30 @@ final class NotchPanelController {
             model.highlightID = nil
         }
         guard let panel else { return }
-        let target = panelFrame(size: value ? expandedSize : collapsedSize)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().setFrame(target, display: true)
-        }
-    }
 
-    private func scheduleCollapse(after delay: TimeInterval = 0.35) {
-        collapseWork?.cancel()
-        guard !pinned else { return }
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.hovering, !self.pinned else { return }
-            self.setExpanded(false)
+        if value {
+            let collapsed = panelFrame(size: collapsedSize)
+            let target = panelFrame(size: expandedSize)
+            panel.setFrame(collapsed, display: false)
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().setFrame(target, display: true)
+            }
+        } else {
+            let target = panelFrame(size: collapsedSize)
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.18
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().setFrame(target, display: true)
+            } completionHandler: { [weak self] in
+                Task { @MainActor in
+                    guard let self, !self.model.expanded else { return }
+                    self.panel?.orderOut(nil)
+                }
+            }
         }
-        collapseWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
-    }
-
-    private func cancelCollapse() {
-        collapseWork?.cancel()
-        collapseWork = nil
     }
 
     private func panelFrame(size: NSSize) -> NSRect {
