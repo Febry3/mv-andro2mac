@@ -21,8 +21,8 @@ and no separate pairing surface in the notch.
   with a configurable top inset and edge clamping.
 - Replaced the transient arrival panel with `NotchPanelController`: a
   borderless, non-activating `NSPanel` at `.statusBar`. At rest there is no
-  notch component, only a super-thin 2pt black line below the menu bar, exactly
-  as wide as the notch (185pt here), that passes clicks through. A 120 Hz
+  notch component, only a super-thin 2pt black line below the menu bar, 120pt
+  wide (narrower than the 185pt notch), that passes clicks through. A 120 Hz
   mouse-position poll detects hovering
   the notch/top-bar center and fades in the 360×392 panel; leaving fades it back
   to the 2pt line. The body hangs below the menu bar, so the camera cutout is
@@ -47,7 +47,7 @@ and no separate pairing surface in the notch.
   clamp). `ImageTranscoderTests` now also checks thumbnail size and metadata.
 - `swift build` and `./scripts/build-app.sh` succeed; the app is ad-hoc signed
   with the existing sandbox/network entitlements.
-- **Window server:** the thin line was observed at 185×2, x=663, y=32. Moving
+- **Window server:** the thin line was observed at 120×2, x=696, y=32. Moving
   the pointer to the top-center notch produced the 360×392 panel at x=576, y=0
   with the line still behind it; moving away returned to the 2pt line. The line
   ignores mouse events, so it does not block menu-bar clicks.

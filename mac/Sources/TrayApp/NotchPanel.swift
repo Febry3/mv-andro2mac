@@ -665,10 +665,11 @@ final class NotchPanelController {
 
     private func wrapFrame() -> NSRect {
         let bar = panelFrame(size: collapsedSize)
+        let width = min(bar.width, 120)
         return NSRect(
-            x: bar.minX,
+            x: bar.midX - width / 2,
             y: bar.minY - 2,
-            width: bar.width,
+            width: width,
             height: 2
         )
     }

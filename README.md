@@ -41,10 +41,16 @@ The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
 denying it produces a readable menu message instead of a crash.
 
+The menu bar also shows a compact two-line CPU/memory readout, sampled locally
+every two seconds. The menu lists CPU, memory, network throughput, disk usage
+and battery state (battery only on Macs that have one). These values come from
+the same sandbox-safe system APIs menu-bar monitors use; temperature, fan and
+GPU sensors are deliberately not read.
+
 At rest there is no top-notch component — only a super-thin 2pt black line below
-the menu bar, exactly as wide as the notch (185pt on this display), with no dot
-or count. Hovering the notch/top-bar center still opens the full 360×392 panel
-with **Clipboard** and **Pairing** tabs; moving away returns to the thin line. The wrap passes clicks through, so it does not block the menu bar.
+the menu bar, 120pt wide (narrower than the notch), with no dot or count.
+Hovering the notch/top-bar center still opens the full 360×392 panel with
+**Clipboard** and **Pairing** tabs; moving away returns to the thin line. The wrap passes clicks through, so it does not block the menu bar.
 The hover trigger still uses a 120 Hz mouse-position poll because macOS routes
 the menu-bar strip's input to the menu bar; opening/closing uses a short fade and
 a 250 ms leave grace. Clipboard keeps the last 12 text/image items in memory,
@@ -100,7 +106,7 @@ Verified on this machine:
   automatically.
 - A live text send copied byte-identical text to the Mac clipboard, and a live
   orientation/GPS JPEG pasted as a correctly oriented PNG with no metadata.
-- The native thin line is window-server verified at 185×2, x=663, y=32.
+- The native thin line is window-server verified at 120×2, x=696, y=32.
   Hovering the top-center notch produced the 360×392 panel at x=576, y=0, and
   moving away left only the 2pt line. The line is `ignoresMouseEvents`, so it
   does not block menu-bar clicks.
