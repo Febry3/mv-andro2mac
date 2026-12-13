@@ -1,17 +1,25 @@
 package dev.febry.tray.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.febry.tray.PairingUi
 import dev.febry.tray.TrayUiState
+import kotlinx.coroutines.delay
 
 @Composable
 fun PairingScreen(
@@ -22,61 +30,64 @@ fun PairingScreen(
 ) {
     val pairing = state.pairing
     if (pairing is PairingUi.Success) {
-        ResultScreen(
-            success = true,
-            title = "Paired",
-            message = "This phone is now paired with ${pairing.macLabel}. You can share text or an image to Tray from any app.",
-            primaryLabel = "Done",
-            onPrimary = onDone,
-        )
+        PairingSuccessScreen(macLabel = pairing.macLabel, onDone = onDone)
         return
     }
 
-    PageScaffold(
-        title = "Pair with your Mac",
-        subtitle = "The pairing code is shown only inside the Tray app on your Mac.",
+    ScannerScreen(
+        state = state,
+        pairing = pairing,
+        showBack = state.paired != null,
+        onScan = onScan,
         onBack = onCancel,
-        backLabel = "Cancel",
+    )
+}
+
+@Composable
+private fun PairingSuccessScreen(macLabel: String, onDone: () -> Unit) {
+    LaunchedEffect(macLabel) {
+        delay(2200)
+        onDone()
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = TrayPalette.Ink,
     ) {
-        Text(
-            text = "1. On your Mac, open Tray and choose Pair phone.\n2. Scan the QR code it shows.\n3. Keep both devices on the same Wi-Fi.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(20.dp))
-
-        when (pairing) {
-            PairingUi.Scanning -> LoadingRow("Opening the QR scanner…")
-            PairingUi.Looking -> LoadingRow("Looking for your Mac…")
-            PairingUi.Pairing -> LoadingRow("Pairing with your Mac…")
-            is PairingUi.Failed -> FailureCard(pairing.reason)
-            else -> Unit
-        }
-
-        if (pairing is PairingUi.Looking || pairing is PairingUi.Pairing || pairing is PairingUi.Scanning) {
-            Spacer(Modifier.height(20.dp))
-        }
-
-        Button(
-            onClick = onScan,
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            enabled = pairing !is PairingUi.Looking && pairing !is PairingUi.Pairing && pairing !is PairingUi.Scanning,
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(if (pairing is PairingUi.Failed) "Scan again" else "Scan QR code")
+            PhoneMacLink(
+                active = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 40.dp),
+            )
+            Spacer(Modifier.height(32.dp))
+            Text(
+                text = "Paired.",
+                style = MaterialTheme.typography.headlineLarge,
+                color = TrayPalette.Paper,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "This phone is connected to $macLabel.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = TrayPalette.Paper.copy(alpha = 0.62f),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(30.dp))
+            Text(
+                text = "Opening Tray…",
+                style = MaterialTheme.typography.labelMedium,
+                color = TrayPalette.Paper.copy(alpha = 0.4f),
+            )
         }
-
-        Spacer(Modifier.height(16.dp))
-        NoticeCard(
-            "Tray uses the QR code only inside this app. No tray:// link is registered, so a link or another app cannot start pairing.",
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = "If the scanner is unavailable, install or update Google Play services.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
     }
 }

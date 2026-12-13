@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Tray</string>
+    <string name="accessibility_service_label">Tray clipboard sync</string>
+    <string name="accessibility_service_description">Tray reads text only when you copy it, sends it to your paired Mac, and skips items marked sensitive. It does not read the rest of your screen.</string>
+    <string name="clipboard_sync_title">Automatic clipboard sync</string>
+    <string name="clipboard_sync_enable">Enable in Accessibility</string>
+    <string name="clipboard_sync_permission_note">Android only allows background clipboard reads through an Accessibility service.</string>
 </resources>

@@ -12,12 +12,37 @@ final class RecentItemsTests: XCTestCase {
         XCTAssertEqual(store.items.compactMap(\.text), ["four", "three", "two"])
     }
 
+    func testDefaultStoreKeepsNewestTwenty() {
+        let store = RecentItemsStore()
+        for value in 1...25 {
+            store.add(.text("\(value)"))
+        }
+        XCTAssertEqual(store.capacity, 20)
+        XCTAssertEqual(store.count, 20)
+        XCTAssertEqual(store.items.first?.text, "25")
+        XCTAssertEqual(store.items.last?.text, "6")
+    }
+
     func testClear() {
         let store = RecentItemsStore(capacity: 3)
         store.add(.text("one"))
         store.clear()
         XCTAssertEqual(store.count, 0)
         XCTAssertTrue(store.items.isEmpty)
+    }
+
+    func testRemoveByIDOnlyRemovesThatItem() {
+        let store = RecentItemsStore(capacity: 5)
+        let first = RecentItem.text("one")
+        let second = RecentItem.text("two")
+        let third = RecentItem.text("three")
+        store.add(first)
+        store.add(second)
+        store.add(third)
+
+        XCTAssertTrue(store.remove(id: second.id))
+        XCTAssertEqual(store.items.map(\.id), [third.id, first.id])
+        XCTAssertFalse(store.remove(id: UUID()))
     }
 
     func testTextPreviewCollapsesWhitespaceAndTruncates() {

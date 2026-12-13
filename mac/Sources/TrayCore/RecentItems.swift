@@ -89,12 +89,14 @@ public struct RecentItem: Equatable, Identifiable {
 
 /// Newest-first, bounded, thread-safe gallery. Memory only.
 public final class RecentItemsStore: @unchecked Sendable {
+    public static let defaultCapacity = 20
+
     private let lock = NSLock()
     private var storage: [RecentItem] = []
     public let capacity: Int
     public let maxTotalBytes: Int
 
-    public init(capacity: Int = 12, maxTotalBytes: Int = 64 << 20) {
+    public init(capacity: Int = RecentItemsStore.defaultCapacity, maxTotalBytes: Int = 64 << 20) {
         precondition(capacity > 0, "capacity must be positive")
         precondition(maxTotalBytes > 0, "maxTotalBytes must be positive")
         self.capacity = capacity
@@ -131,5 +133,17 @@ public final class RecentItemsStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         storage.removeAll()
+    }
+
+    /// Removes one gallery entry by ID. Returns false when it is already gone.
+    @discardableResult
+    public func remove(id: UUID) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let index = storage.firstIndex(where: { $0.id == id }) else {
+            return false
+        }
+        storage.remove(at: index)
+        return true
     }
 }

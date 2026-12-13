@@ -34,11 +34,14 @@ final class NotchModel: ObservableObject {
     }
 
     var expandedHeight: CGFloat {
-        topStripHeight + 360
+        topStripHeight + 300
     }
 
     var onPairingSelected: () -> Void = {}
     var onClipboardSelected: () -> Void = {}
+    var onSystemSelected: () -> Void = {}
+    var onCopyItem: (RecentItem) -> Void = { _ in }
+    var onDeleteItem: (RecentItem) -> Void = { _ in }
     var onCancelPair: () -> Void = {}
     var onClear: () -> Void = {}
     var onUnpair: () -> Void = {}
@@ -47,7 +50,7 @@ final class NotchModel: ObservableObject {
         self.page = page
         switch page {
         case .clipboard: onClipboardSelected()
-        case .system: break
+        case .system: onSystemSelected()
         case .pairing: onPairingSelected()
         }
     }
@@ -158,11 +161,7 @@ struct NotchPanelView: View {
                     .frame(width: model.notchWidth)
             }
 
-            Text("\(model.recent.count)")
-                .font(.system(size: 9, weight: .semibold).monospacedDigit())
-                .foregroundStyle(NotchPalette.tertiary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.trailing, 10)
+            Spacer(minLength: 0)
         }
         .frame(height: model.topStripHeight)
     }
@@ -238,13 +237,13 @@ struct NotchPanelView: View {
                     .foregroundStyle(NotchPalette.tertiary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text("\(model.recent.count) of 12")
+                Text("\(model.recent.count) of \(RecentItemsStore.defaultCapacity)")
                     .font(.system(size: 9).monospacedDigit())
                     .foregroundStyle(NotchPalette.tertiary)
             }
 
             if model.recent.isEmpty {
-                Text("Your last 12 copied items will appear here.")
+                Text("Your last \(RecentItemsStore.defaultCapacity) copied items will appear here.")
                     .font(.system(size: 11))
                     .foregroundStyle(NotchPalette.tertiary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,18 +273,43 @@ struct NotchPanelView: View {
 
     private func row(for item: RecentItem) -> some View {
         HStack(spacing: 9) {
-            thumbnail(for: item)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title(for: item))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(NotchPalette.ink)
-                    .lineLimit(1)
-                meta(for: item)
+            Button {
+                model.onCopyItem(item)
+            } label: {
+                HStack(spacing: 9) {
+                    thumbnail(for: item)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title(for: item))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(NotchPalette.ink)
+                            .lineLimit(1)
+                        meta(for: item)
+                    }
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .help("Copy this item, then paste with ⌘V")
+            .accessibilityLabel("Copy \(title(for: item))")
+
             Spacer(minLength: 0)
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(NotchPalette.tertiary)
+
+            HStack(spacing: 2) {
+                rowAction(
+                    systemName: "square.on.square",
+                    label: "Copy",
+                    tint: NotchPalette.secondary
+                ) {
+                    model.onCopyItem(item)
+                }
+                rowAction(
+                    systemName: "trash",
+                    label: "Delete",
+                    tint: Color.red.opacity(0.85)
+                ) {
+                    model.onDeleteItem(item)
+                }
+            }
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
@@ -305,6 +329,25 @@ struct NotchPanelView: View {
                 )
         )
         .onDrag { dragProvider(for: item) }
+        .help("Copy this item, then paste with ⌘V")
+    }
+
+    private func rowAction(
+        systemName: String,
+        label: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(tint)
+        .help(label)
+        .accessibilityLabel(label)
     }
 
     @ViewBuilder
@@ -505,31 +548,56 @@ struct NotchPanelView: View {
         .frame(height: 4)
     }
 
+    @ViewBuilder
     private var pairingPage: some View {
+        if model.paired {
+            connectedPairingPage
+        } else {
+            pairingOfferPage
+        }
+    }
+
+    private var connectedPairingPage: some View {
         VStack(spacing: 10) {
-            Text("Pair your phone")
+            Text("Phone connected")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(NotchPalette.ink)
-            Text("Scan with Tray on Android")
+            PhoneMacLinkView(active: model.expanded)
+                .frame(width: 210, height: 32)
+            Text(model.phoneLabel ?? "Your phone")
                 .font(.system(size: 10))
                 .foregroundStyle(NotchPalette.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxHeight: .infinity)
+    }
 
-            if let uri = model.pairingURI {
-                NotchQRCode(uri: uri)
-            } else {
-                ProgressView()
-                    .frame(width: 166, height: 166)
+    private var pairingOfferPage: some View {
+        VStack(spacing: 6) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 6) {
+                    PhoneMacLinkView(active: model.expanded)
+                        .frame(width: 210, height: 32)
+
+                    if let uri = model.pairingURI {
+                        NotchQRCode(uri: uri)
+                    } else {
+                        ProgressView()
+                            .frame(width: 160, height: 160)
+                    }
+
+                    Text(
+                        model.pairingExpired
+                            ? "This code has expired."
+                            : "Expires in \(formatted(model.pairingSeconds))"
+                    )
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(
+                        model.pairingExpired ? Color.red : NotchPalette.secondary
+                    )
+                }
+                .frame(maxWidth: .infinity)
             }
-
-            Text(
-                model.pairingExpired
-                    ? "This code has expired."
-                    : "Expires in \(formatted(model.pairingSeconds))"
-            )
-            .font(.system(size: 10).monospacedDigit())
-            .foregroundStyle(
-                model.pairingExpired ? Color.red : NotchPalette.secondary
-            )
 
             notchButton("Cancel") {
                 model.onCancelPair()
@@ -574,13 +642,13 @@ private struct NotchQRCode: View {
                 Image(nsImage: image)
                     .interpolation(.none)
                     .resizable()
-                    .frame(width: 150, height: 150)
+                    .frame(width: 144, height: 144)
                     .padding(8)
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             } else {
                 ProgressView()
-                    .frame(width: 166, height: 166)
+                    .frame(width: 160, height: 160)
             }
         }
         .onAppear {
@@ -610,6 +678,13 @@ final class NotchPanelController {
     private var holdWork: DispatchWorkItem?
     private var highlightWork: DispatchWorkItem?
     private var screenObserver: NSObjectProtocol?
+    private var clickMonitor: Any?
+    private var activationObserver: NSObjectProtocol?
+    private var collapseToken = 0
+
+    private var collapsedSize: NSSize {
+        NSSize(width: model.collapsedWidth, height: model.topStripHeight)
+    }
 
     private var expandedSize: NSSize {
         NSSize(width: model.expandedWidth, height: model.expandedHeight)
@@ -626,7 +701,7 @@ final class NotchPanelController {
         // Without a cutout there is no honest hover target at the top center,
         // and a transparent window there would swallow menu-bar clicks.
         guard model.notchWidth > 0 else { return }
-        let frame = panelFrame(size: expandedSize)
+        let frame = panelFrame(size: collapsedSize)
         let panel = NotchPanel(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -669,6 +744,7 @@ final class NotchPanelController {
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
         self.panel = panel
+        startOutsideClickMonitoring()
 
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
@@ -685,8 +761,12 @@ final class NotchPanelController {
         guard let screen = targetScreen, let panel else { return }
         model.notchWidth = notchWidth(for: screen)
         model.topStripHeight = menuBarHeight(for: screen)
-        panel.setFrame(panelFrame(size: expandedSize), display: false)
+        panel.setFrame(
+            panelFrame(size: expanded ? expandedSize : collapsedSize),
+            display: expanded
+        )
     }
+
 
     func setPinned(_ pinned: Bool) {
         self.pinned = pinned
@@ -720,6 +800,34 @@ final class NotchPanelController {
         }
         highlightWork = highlight
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: highlight)
+    }
+
+    private func startOutsideClickMonitoring() {
+        // Clicks that land in another app do not reach the panel, so watch for
+        // them globally and dismiss. The panel is non-activating, so focus
+        // notifications are not enough on their own.
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.dismissIfUnpinned()
+            }
+        }
+
+        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.dismissIfUnpinned()
+            }
+        }
+    }
+
+    private func dismissIfUnpinned() {
+        guard expanded, !pinned else { return }
+        dismiss()
     }
 
     private func handleHover(_ hovering: Bool) {
@@ -772,17 +880,34 @@ final class NotchPanelController {
         closeWork?.cancel()
         closeWork = nil
         expanded = true
+        collapseToken += 1
 
-        // The window stays at its full size; SwiftUI animates the notch frame.
+        // Grow the window before the SwiftUI frame animates. The extra area is
+        // transparent and the content is still notch-sized, so this step is
+        // invisible.
+        panel.ignoresMouseEvents = false
+        panel.setFrame(panelFrame(size: expandedSize), display: false)
         panel.orderFrontRegardless()
         model.expanded = true
     }
 
     private func dismiss() {
-        guard expanded else { return }
+        guard let panel, expanded else { return }
         expanded = false
+        collapseToken += 1
+        let token = collapseToken
         model.highlightID = nil
         model.expanded = false
+
+        // Stop accepting clicks immediately while the panel folds away, then
+        // shrink the window back to the notch-sized hover target. Leaving a
+        // large transparent window on screen would swallow clicks below it.
+        panel.ignoresMouseEvents = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in
+            guard let self, self.collapseToken == token, !self.expanded else { return }
+            self.panel?.setFrame(self.panelFrame(size: self.collapsedSize), display: false)
+            self.panel?.ignoresMouseEvents = false
+        }
     }
 
     private func panelFrame(size: NSSize) -> NSRect {
@@ -819,6 +944,12 @@ final class NotchPanelController {
     deinit {
         if let screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
+        }
+        if let clickMonitor {
+            NSEvent.removeMonitor(clickMonitor)
+        }
+        if let activationObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
         }
     }
 }

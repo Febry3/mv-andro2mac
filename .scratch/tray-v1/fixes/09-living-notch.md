@@ -8,7 +8,7 @@ and no separate pairing surface in the notch.
 
 ## Fix
 
-- Added `RecentItemsStore` in TrayCore: newest-first, 12-item count cap, 64 MiB
+- Added `RecentItemsStore` in TrayCore: newest-first, 20-item count cap, 64 MiB
   payload cap, in-memory only. Text previews are collapsed to one line and
   clamped to 120 characters; images store a thumbnail and the normalized PNG for
   dragging.
@@ -33,7 +33,7 @@ and no separate pairing surface in the notch.
   to the moving frame so it cannot leak over the menu bar.
 - Added `NotchPanelView`: pure-black wrap bar with status in the left/right
   wings, a center spacer for the physical notch, Clipboard/System/Pairing tabs,
-  a 12-item scrolling gallery, a CPU/memory/network/disk/battery System page, QR
+  a 20-item scrolling gallery, a CPU/memory/network/disk/battery System page, QR
   page, Clear/Unpair, and `.onDrag` providers for text and PNG rows. The expanded
   body begins below the menu bar, so content never sits under the camera.
 - Pairing now has its own notch page. Selecting the Pairing tab reuses a live

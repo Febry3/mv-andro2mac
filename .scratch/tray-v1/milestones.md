@@ -61,7 +61,7 @@ risk rather than a claimed pass.
 
 ## Post-v1 extension
 
-The native macOS living notch, tabbed Clipboard/Pairing pages and 12-item
+The native macOS living notch, tabbed Clipboard/Pairing pages and 20-item
 clipboard gallery are implemented after v1. See
 `.scratch/tray-v1/fixes/09-living-notch.md`. M5 (real Android hardware) remains
 open.

@@ -9,6 +9,9 @@ network, with no account, cloud or internet relay. It is one-way by design.
 - Sharing from Android opens a preview; an explicit **Send** opens one short
   authenticated, encrypted TCP connection and the Mac writes the item to the
   clipboard.
+- Optional automatic clipboard sync can send copied text after a Copy action,
+  once Accessibility is enabled on the phone. It is off by default and uses the
+  same authenticated local connection.
 - The wire contract lives in [`protocol/`](protocol/) and is implemented from the
   same canonical vector on both sides.
 
@@ -53,8 +56,10 @@ the menu bar (`mainMenu + 3`), so the window itself receives hover in the notch
 strip — there is no mouse polling. Opening uses a 0.3 s intent delay and closing
 a 0.22 s leave grace; the notch frame animates with springs so the motion stays
 on the display's refresh rate, and the labels clear before the shape retracts.
-Clipboard keeps the last 12 text/image items in memory, newest first; rows can be
-dragged into other apps. Pairing has its own QR page. The camera cutout stays
+Clipboard keeps the last 20 items copied on the Mac or received from the phone,
+newest first (FIFO eviction). Click a row to put it back on the system clipboard
+for a normal ⌘V, or drag it into another app. Items that apps mark as concealed
+or transient (password managers) are ignored; nothing is written to disk. Pairing has its own QR page. The camera cutout stays
 clear; the expanded body begins below the menu bar.
 
 ## Android

@@ -1,10 +1,10 @@
 <resources>
     <style name="Theme.Tray" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FAFDFB</item>
-        <item name="android:statusBarColor">#FAFDFB</item>
-        <item name="android:navigationBarColor">#FAFDFB</item>
+        <item name="android:windowBackground">#F4F4F2</item>
+        <item name="android:statusBarColor">#F4F4F2</item>
+        <item name="android:navigationBarColor">#F4F4F2</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:colorAccent">#006B5E</item>
+        <item name="android:colorAccent">#0B0B0B</item>
     </style>
 </resources>

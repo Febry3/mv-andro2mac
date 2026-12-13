@@ -9,6 +9,9 @@ import androidx.compose.runtime.setValue
 import dev.febry.tray.net.DiscoveryResult
 import dev.febry.tray.net.MacDiscovery
 import dev.febry.tray.net.TrayTransport
+import dev.febry.tray.clipboard.TrayAccessibilityService
+import dev.febry.tray.clipboard.TrayEndpointStore
+import dev.febry.tray.clipboard.TraySyncPrefs
 import dev.febry.tray.pairing.AndroidPairing
 import dev.febry.tray.pairing.PhoneLabel
 import dev.febry.tray.pairing.StoredPairing
@@ -51,6 +54,8 @@ data class TrayUiState(
     val pairing: PairingUi = PairingUi.Idle,
     val busy: Boolean = false,
     val homeFailure: FailureReason? = null,
+    val clipboardSyncEnabled: Boolean = false,
+    val clipboardSyncPaused: Boolean = false,
 )
 
 /**
@@ -66,6 +71,9 @@ class TrayController(
     private val pairings = AndroidPairing(context)
     private val discovery = MacDiscovery(context)
     private val transport = TrayTransport()
+    private val appContext = context.applicationContext
+    private val endpoints = TrayEndpointStore(appContext)
+    private val syncPrefs = TraySyncPrefs(appContext)
 
     private val phoneLabelBytes = PhoneLabel.bytes(Build.MODEL)
     private val phoneLabelText = phoneLabelBytes.toString(Protocol.UTF_8)
@@ -83,6 +91,7 @@ class TrayController(
     }
 
     init {
+        refreshSyncStatus()
         scope.launch(Dispatchers.IO) {
             val stored = pairings.state.current()
             publish { it.copy(paired = stored) }
@@ -99,6 +108,19 @@ class TrayController(
             val stored = pairings.state.current()
             publish { it.copy(paired = stored) }
         }
+    }
+
+    /** Called from onResume so returning from Accessibility settings updates the card. */
+    fun refreshSyncStatus() {
+        state = state.copy(
+            clipboardSyncEnabled = TrayAccessibilityService.isEnabled(appContext),
+            clipboardSyncPaused = syncPrefs.paused,
+        )
+    }
+
+    fun setClipboardSyncPaused(paused: Boolean) {
+        syncPrefs.paused = paused
+        refreshSyncStatus()
     }
 
     /** Home "Find Mac", also used for the automatic attempt when permission exists. */
@@ -123,6 +145,9 @@ class TrayController(
         state = state.copy(discovery = DiscoveryUi.Searching, homeFailure = null)
         discoveryJob = scope.launch(Dispatchers.IO) {
             val result = discovery.discover(macId)
+            if (result is DiscoveryResult.Found) {
+                result.mac.host.hostAddress?.let { endpoints.write(it, result.mac.port) }
+            }
             publish { current ->
                 current.copy(
                     discovery = when (result) {
@@ -226,6 +251,7 @@ class TrayController(
                     result = result,
                 )
                 if (failure == null) {
+                    found.mac.host.hostAddress?.let { endpoints.write(it, found.mac.port) }
                     val stored = pairings.state.current()
                     publish {
                         it.copy(
@@ -292,6 +318,7 @@ class TrayController(
     fun finishPairing() {
         state = state.copy(screen = TrayScreen.HOME, pairing = PairingUi.Idle)
         refresh()
+        refreshSyncStatus()
         discoverIfAllowed()
     }
 
@@ -303,6 +330,7 @@ class TrayController(
         state = state.copy(busy = true)
         scope.launch(Dispatchers.IO) {
             val deleted = pairings.state.unpair()
+            endpoints.clear()
             val stored = pairings.state.current()
             publish {
                 it.copy(

@@ -1,6 +1,8 @@
 package dev.febry.tray
 
 import android.os.Bundle
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -9,8 +11,9 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
-import dev.febry.tray.ui.HomeScreen
+import dev.febry.tray.ui.ConnectedScreen
 import dev.febry.tray.ui.PairingScreen
+import dev.febry.tray.ui.ScannerScreen
 import dev.febry.tray.ui.TrayTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,12 +57,28 @@ class MainActivity : ComponentActivity() {
             TrayTheme {
                 val current = controller.state
                 when (current.screen) {
-                    TrayScreen.HOME -> HomeScreen(
-                        state = current,
-                        onFindMac = { controller.discover() },
-                        onPair = { controller.openPairing() },
-                        onUnpair = { controller.unpair() },
-                    )
+                    TrayScreen.HOME -> {
+                        if (current.paired != null) {
+                            ConnectedScreen(
+                                state = current,
+                                onCheck = { controller.discover() },
+                                onPairAnother = { controller.openPairing() },
+                                onUnpair = { controller.unpair() },
+                                onEnableSync = {
+                                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                },
+                                onToggleSync = {
+                                    controller.setClipboardSyncPaused(!current.clipboardSyncPaused)
+                                },
+                            )
+                        } else {
+                            ScannerScreen(
+                                state = current,
+                                onScan = { startScanner() },
+                                onBack = {},
+                            )
+                        }
+                    }
                     TrayScreen.PAIRING -> PairingScreen(
                         state = current,
                         onScan = { startScanner() },
@@ -109,6 +128,11 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         controller.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        controller.refreshSyncStatus()
     }
 
     override fun onDestroy() {

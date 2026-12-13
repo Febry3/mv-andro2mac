@@ -24,7 +24,7 @@ npm run preview  # serve dist/
 - `/icons` — Hugeicons Stroke Rounded gallery and usage rules
 - `/space` — radii, spacing, motion and elevation
 - `/components` — buttons, cards, status, list rows, notices
-- `/notch` — notch extension, tabbed Clipboard/Pairing pages, 12-item gallery, anatomy and macOS notes
+- `/notch` — notch extension, tabbed Clipboard/Pairing pages, 20-item gallery, anatomy and macOS notes
 - `/interactive-notch` — full-size playground for hovering the extension, switching pages and drag-testing gallery rows
 - `/mobile` — Home, Pairing, Share and Result screens in a phone frame
 - `/tokens` — token tables and generated CSS
@@ -54,7 +54,7 @@ src/pages/                  documentation pages
 
 ## Relationship to the apps
 
-The macOS notch extension and 12-item gallery are now implemented in Swift
+The macOS notch extension and 20-item gallery are now implemented in Swift
 (`mac/Sources/TrayApp/NotchPanel.swift`). The native layout is the final
 **wrap** version: nothing visible at rest, opened by hovering the top-center
 notch, then shown as the full wrap with a tabbed body below. This web demo still
@@ -85,7 +85,7 @@ the only place that sets size and stroke.
   against the menu bar bottom, square top corners and rounded bottom. It never
   covers the camera cutout or the menu bar.
 - Resting state adds no component; the notch itself is the hover target.
-- The clipboard gallery holds at most 12 items, in memory only.
+- The clipboard gallery holds at most 20 items, in memory only.
 
 ## Open decisions
 

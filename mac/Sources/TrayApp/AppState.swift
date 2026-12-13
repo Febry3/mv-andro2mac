@@ -23,6 +23,7 @@ final class AppState: ObservableObject {
 
     private var server: TrayServer?
     private var statsSampler: SystemStatsSampler?
+    private var clipboardWatcher: ClipboardWatcher?
     private var expiryTimer: Timer?
     private let keychainQueue = DispatchQueue(label: "dev.febry.tray.keychain")
     private var refreshGeneration = 0
@@ -30,7 +31,7 @@ final class AppState: ObservableObject {
     init() {
         let macId = MacIdentity.load()
         let store = KeychainPairingStore()
-        let recent = RecentItemsStore(capacity: 12)
+        let recent = RecentItemsStore()
         let model = NotchModel()
         let notch = NotchPanelController(model: model)
         self.macId = macId
@@ -38,6 +39,8 @@ final class AppState: ObservableObject {
         self.recent = recent
         self.notchModel = model
         self.notch = notch
+
+        let watcher = ClipboardWatcher()
 
         let sink = TrayClipboardSink { prepared in
             let item: RecentItem
@@ -57,7 +60,16 @@ final class AppState: ObservableObject {
             DispatchQueue.main.async {
                 model.recent = items
                 notch.arrive(item)
+                watcher.acknowledgeCurrentContents()
             }
+        }
+
+        watcher.onCopy = { item in
+            // Do not create a second row for the same content, including when
+            // Tray itself has just written an item from the phone.
+            guard recent.items.first?.content != item.content else { return }
+            recent.add(item)
+            model.recent = recent.items
         }
 
         let server = TrayServer(
@@ -84,12 +96,23 @@ final class AppState: ObservableObject {
             }
         }
         self.statsSampler = statsSampler
+        self.clipboardWatcher = watcher
 
         model.onPairingSelected = { [weak self] in
-            self?.beginPairing(pinNotch: true)
+            guard let self, !self.paired else { return }
+            self.beginPairing(pinNotch: true)
         }
         model.onClipboardSelected = { [weak self] in
             self?.notch.setPinned(false)
+        }
+        model.onSystemSelected = { [weak self] in
+            self?.notch.setPinned(false)
+        }
+        model.onCopyItem = { [weak self] item in
+            self?.copyToPasteboard(item)
+        }
+        model.onDeleteItem = { [weak self] item in
+            self?.deleteRecent(item)
         }
         model.onCancelPair = { [weak self] in
             self?.closePairing()
@@ -106,6 +129,7 @@ final class AppState: ObservableObject {
             self?.notch.start()
             self?.server?.start()
             self?.statsSampler?.start()
+            self?.clipboardWatcher?.start()
         }
     }
 
@@ -197,6 +221,38 @@ final class AppState: ObservableObject {
         recent.clear()
         notchModel.recent = []
         notchModel.highlightID = nil
+    }
+
+    private func deleteRecent(_ item: RecentItem) {
+        guard recent.remove(id: item.id) else { return }
+        notchModel.recent = recent.items
+        if notchModel.highlightID == item.id {
+            notchModel.highlightID = nil
+        }
+    }
+
+    /// Restores a gallery row to the general pasteboard without turning it into
+    /// a new history row. The user can then paste normally with Command-V.
+    private func copyToPasteboard(_ item: RecentItem) {
+        let received: ReceivedItem
+        switch item.content {
+        case .text(let text):
+            received = .text(text)
+        case .image(let png):
+            received = .image(png, mime: "image/png")
+        }
+
+        do {
+            try PasteboardSink().write(received)
+            clipboardWatcher?.acknowledgeCurrentContents()
+            notchModel.highlightID = item.id
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                guard let self, self.notchModel.highlightID == item.id else { return }
+                self.notchModel.highlightID = nil
+            }
+        } catch {
+            // Leave the current clipboard untouched if the write fails.
+        }
     }
 
     private func startExpiryTimer() {

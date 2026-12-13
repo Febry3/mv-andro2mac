@@ -366,7 +366,7 @@ function ClipboardPage({
         <div className="notch-recent" ref={listRef} onScroll={measure}>
           {items.length === 0 ? (
             <div className="notch-empty">
-              Your last 12 copied items will appear here.
+              Your last 20 copied items will appear here.
             </div>
           ) : (
             items.map((item) => (
