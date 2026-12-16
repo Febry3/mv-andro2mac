@@ -1,8 +1,8 @@
 ---
-import DocsLayout from "../layouts/DocsLayout.astro";
+import DocsLayout from "../../layouts/DocsLayout.astro";
 import { Image01Icon, TextIcon } from "@hugeicons/core-free-icons";
-import { TrayIcon } from "../components/react/TrayIcon";
-import tokens from "../../design/tokens.json";
+import { TrayIcon } from "../../components/react/TrayIcon";
+import tokens from "../../../design/tokens.json";
 
 const dark = tokens.color.dark;
 const light = tokens.color.light;
@@ -28,9 +28,9 @@ const palette = [
         earn its place.
       </p>
       <div class="hero-actions">
-        <a class="btn btn--primary" href="/notch">Top notch design</a>
-        <a class="btn btn--secondary" href="/mobile">Mobile app</a>
-        <a class="btn btn--ghost" href="/tokens">Design tokens</a>
+        <a class="btn btn--primary" href="/design-system/notch">Top notch design</a>
+        <a class="btn btn--secondary" href="/design-system/mobile">Mobile app</a>
+        <a class="btn btn--ghost" href="/design-system/tokens">Design tokens</a>
       </div>
       <p class="hero-meta">
         Pure black · SF Pro + Inter · Hugeicons · 28px cards
@@ -130,7 +130,7 @@ const palette = [
       <p>Living documentation for the parts that exist, not a poster of them.</p>
     </div>
     <div class="grid grid-2">
-      <a class="card" href="/notch" style="color:inherit; text-decoration:none;">
+      <a class="card" href="/design-system/notch" style="color:inherit; text-decoration:none;">
         <span class="card-kicker">Component</span>
         <h3>Top notch</h3>
         <p>
@@ -139,7 +139,7 @@ const palette = [
           pairing page sit behind a hover tab menu.
         </p>
       </a>
-      <a class="card" href="/mobile" style="color:inherit; text-decoration:none;">
+      <a class="card" href="/design-system/mobile" style="color:inherit; text-decoration:none;">
         <span class="card-kicker">Pattern</span>
         <h3>Mobile app</h3>
         <p>
@@ -147,7 +147,7 @@ const palette = [
           and dark, with the Compose mapping for each component.
         </p>
       </a>
-      <a class="card" href="/components" style="color:inherit; text-decoration:none;">
+      <a class="card" href="/design-system/components" style="color:inherit; text-decoration:none;">
         <span class="card-kicker">Library</span>
         <h3>Buttons &amp; cards</h3>
         <p>
@@ -155,7 +155,7 @@ const palette = [
           failure states.
         </p>
       </a>
-      <a class="card" href="/icons" style="color:inherit; text-decoration:none;">
+      <a class="card" href="/design-system/icons" style="color:inherit; text-decoration:none;">
         <span class="card-kicker">Library</span>
         <h3>Icons</h3>
         <p>
@@ -163,7 +163,7 @@ const palette = [
           1.8 stroke and a searchable live gallery.
         </p>
       </a>
-      <a class="card" href="/color" style="color:inherit; text-decoration:none;">
+      <a class="card" href="/design-system/color" style="color:inherit; text-decoration:none;">
         <span class="card-kicker">Foundations</span>
         <h3>Color, type &amp; space</h3>
         <p>
@@ -171,7 +171,7 @@ const palette = [
           motion curves that connect both platforms.
         </p>
       </a>
-      <a class="card" href="/tokens" style="color:inherit; text-decoration:none;">
+      <a class="card" href="/design-system/tokens" style="color:inherit; text-decoration:none;">
         <span class="card-kicker">Reference</span>
         <h3>Design tokens</h3>
         <p>

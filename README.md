@@ -25,7 +25,7 @@ Canonical bytes: [`protocol/test-vector.json`](protocol/test-vector.json).
 protocol/       spec, wire contract and shared test vector
 mac/            Swift package: TrayCore, menu-bar app, XCTest suite
 android/        Gradle project: Kotlin/Compose app, JVM unit tests
-design-system/  Astro + React documentation for the design system
+web/            landing page + Astro docs for the design system
 .scratch/       tickets and per-ticket fix records
 ```
 
@@ -78,15 +78,16 @@ Only `INTERNET`, network/multicast and local-network permissions are requested.
 The share activity is exported because Android requires it; it never sends on
 open, only on an explicit Send tap, and no `tray://` deep link is registered.
 
-## Design system
+## Web
 
-The visual language is documented as a static Astro + React site in
-[`design-system/`](design-system/). It holds the shared tokens
+The landing page and the visual language are documented as a static Astro +
+React site in [`web/`](web/). The landing page lives at `/`; the design system
+starts at `/design-system` and holds the shared tokens
 (`design/tokens.json`), the pure-black notch specification and live previews of
 the four mobile screens.
 
 ```sh
-cd design-system
+cd web
 npm install
 npm run dev       # http://127.0.0.1:4321
 npm run build     # static output in dist/

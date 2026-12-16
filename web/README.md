@@ -1,8 +1,11 @@
-# Tray Design System
+# Tray Web
 
-Living documentation for Tray's visual language, built with Astro and React.
-It covers the proposed pure-black notch and the four-screen Android app, plus
-the shared tokens both platforms should consume.
+The Tray landing page and the living documentation for Tray's visual language,
+built with Astro and React. The site has two parts:
+
+- **`/`** — the landing page: what Tray does, how pairing works and where to build it.
+- **`/design-system`** — tokens, type, color, icons, the pure-black notch and live
+  previews of the four Android screens.
 
 ## Run
 
@@ -18,26 +21,32 @@ npm run preview  # serve dist/
 
 ## Pages
 
-- `/` — overview, principles and palette
-- `/color` — light and dark palettes, contrast, pure-black rules
-- `/type` — type scale and font stacks
-- `/icons` — Hugeicons Stroke Rounded gallery and usage rules
-- `/space` — radii, spacing, motion and elevation
-- `/components` — buttons, cards, status, list rows, notices
-- `/notch` — notch extension, tabbed Clipboard/Pairing pages, 20-item gallery, anatomy and macOS notes
-- `/interactive-notch` — full-size playground for hovering the extension, switching pages and drag-testing gallery rows
-- `/mobile` — Home, Pairing, Share and Result screens in a phone frame
-- `/tokens` — token tables and generated CSS
+Landing:
+
+- `/` — editorial landing page with the notch stage, principles and downloads
+
+Design system:
+
+- `/design-system` — overview, principles and palette
+- `/design-system/color` — light and dark palettes, contrast, pure-black rules
+- `/design-system/type` — type scale and font stacks
+- `/design-system/icons` — Hugeicons Stroke Rounded gallery and usage rules
+- `/design-system/space` — radii, spacing, motion and elevation
+- `/design-system/components` — buttons, cards, status, list rows, notices
+- `/design-system/notch` — notch extension, tabbed Clipboard/Pairing pages, 20-item gallery, anatomy and macOS notes
+- `/design-system/interactive-notch` — full-size playground for hovering the extension, switching pages and drag-testing gallery rows
+- `/design-system/mobile` — Home, Pairing, Share and Result screens in a phone frame
+- `/design-system/tokens` — token tables and generated CSS
 
 Deep links for reviews:
 
 ```text
-/notch/?state=collapsed
-/notch/?state=expanded&page=clipboard
-/notch/?state=expanded&page=pairing
-/notch/?state=collapsed&menu=light
-/mobile/?screen=result&phone=dark
-/?theme=light
+/design-system/notch/?state=collapsed
+/design-system/notch/?state=expanded&page=clipboard
+/design-system/notch/?state=expanded&page=pairing
+/design-system/notch/?state=collapsed&menu=light
+/design-system/mobile/?screen=result&phone=dark
+/design-system/?theme=light
 ```
 
 ## Structure
@@ -47,9 +56,12 @@ design/tokens.json          canonical token values
 scripts/generate-css.mjs    tokens.json -> CSS variables + public/tokens.json
 src/styles/tokens.generated.css
 src/styles/global.css       docs shell and component styles
+src/styles/landing.css      landing page styles
+src/layouts/LandingLayout.astro
 src/layouts/DocsLayout.astro
 src/components/react/       interactive demos and controls
-src/pages/                  documentation pages
+src/pages/index.astro       landing page
+src/pages/design-system/    documentation pages
 ```
 
 ## Relationship to the apps

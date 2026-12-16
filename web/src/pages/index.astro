@@ -1,0 +1,672 @@
+---
+import LandingLayout from "../layouts/LandingLayout.astro";
+import QrMark from "../components/QrMark.astro";
+
+const repo = "https://github.com/Febry3/mv-andro2mac";
+
+const steps = [
+  {
+    number: "01",
+    title: "Pair once",
+    body: "Open the notch on your Mac and scan the QR code with Tray on your phone. The key stays in the Keychain.",
+  },
+  {
+    number: "02",
+    title: "Share anything",
+    body: "Select text, a link or an image on Android and tap Share. Pick Tray. Nothing leaves until you tap Send.",
+  },
+  {
+    number: "03",
+    title: "Paste",
+    body: "The item is already on your Mac clipboard. Press ⌘V in any app, or click it again in the notch.",
+  },
+];
+
+const facts = [
+  ["Local", "Bonjour on your own network"],
+  ["One-way", "Phone to Mac, by design"],
+  ["Encrypted", "Authenticated TCP, per pairing"],
+  ["Ephemeral", "In memory, never on disk"],
+];
+
+const clipboardRows = [
+  { kind: "text", title: "Design review notes", meta: "Text · just now" },
+  { kind: "image", title: "Screenshot 2026-12-13", meta: "Image · 2 min ago" },
+  { kind: "text", title: "https://example.com/notch", meta: "Link · 8 min ago" },
+  { kind: "image", title: "IMG_4821.HEIC", meta: "Image · 14 min ago" },
+];
+---
+
+<LandingLayout>
+  <header class="lp-header" data-header>
+    <div class="lp-header__inner">
+      <a class="lp-brand" href="/" aria-label="Tray home">
+        <span class="lp-mark" aria-hidden="true"></span>
+        <span>Tray</span>
+      </a>
+
+      <nav class="lp-nav" aria-label="Primary">
+        <a href="#how" data-nav-link="how">How it works</a>
+        <a href="#clipboard" data-nav-link="clipboard">Clipboard</a>
+        <a href="/design-system">Design system</a>
+      </nav>
+
+      <div class="lp-header__actions">
+        <a class="lp-textlink" href={repo} target="_blank" rel="noreferrer">GitHub</a>
+        <a class="lp-btn lp-btn--dark lp-btn--sm" href="#download">
+          Get Tray
+          <svg class="lp-arrow" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </a>
+        <button
+          class="lp-menu-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="lp-mobile-menu"
+          aria-label="Open menu"
+          data-menu-button
+        >
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="lp-mobile-menu" id="lp-mobile-menu" aria-label="Mobile" hidden data-mobile-menu>
+      <a href="#how">How it works</a>
+      <a href="#clipboard">Clipboard</a>
+      <a href="/design-system">Design system</a>
+      <a href={repo} target="_blank" rel="noreferrer">GitHub</a>
+    </nav>
+    <div class="lp-progress" data-progress aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <section class="lp-hero">
+      <div class="lp-wrap lp-hero__copy" data-parallax="0.075" data-parallax-max="80">
+        <p class="lp-eyebrow"><span class="lp-eyebrow__dot" aria-hidden="true"></span>Android to Mac · local network only</p>
+        <h1 class="lp-hero__title">
+          <span class="lp-line"><span>Copy on your phone.</span></span>
+          <span class="lp-line"><span class="lp-serif">Paste on your Mac.</span></span>
+        </h1>
+        <p class="lp-hero__lead">
+          Tray moves text and images from Android to your Mac in a second.
+          No account, no cloud, no cable.
+        </p>
+        <div class="lp-actions">
+          <a class="lp-btn lp-btn--dark" href="#download">
+            Get Tray
+            <svg class="lp-arrow" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+          <a class="lp-btn lp-btn--outline" href="#how">See how it works</a>
+        </div>
+        <p class="lp-hero__meta">One-way by design · macOS 14+ · Android 10+</p>
+      </div>
+
+      <div class="lp-wrap lp-stage__wrap" data-parallax="0.045" data-parallax-max="60">
+        <aside class="lp-float-qr" data-parallax="-0.1" data-parallax-max="90" data-parallax-rotate="3" aria-hidden="true">
+          <span class="lp-float-qr__status"><span class="lp-live"></span>Paired once</span>
+          <span class="lp-qr">
+            <QrMark />
+          </span>
+          <span class="lp-float-qr__meta">
+            <b>Pixel 10a</b>
+            <small>Key stored in Keychain</small>
+          </span>
+        </aside>
+
+        <div class="lp-tilt" data-tilt>
+          <div class="lp-stage">
+          <div class="lp-menubar" aria-hidden="true">
+            <div class="lp-menubar__left">
+              <span class="lp-menubar__mark"></span>
+              <b>Tray</b>
+              <span>File</span>
+              <span>Edit</span>
+              <span>View</span>
+              <span>Window</span>
+            </div>
+            <div class="lp-menubar__right">
+              <svg viewBox="0 0 18 14" class="lp-menubar__icon" aria-hidden="true">
+                <path d="M1 5.2a11 11 0 0 1 16 0M4 8a7 7 0 0 1 10 0M7 10.8a3 3 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+              <span class="lp-menubar__battery" aria-hidden="true"><i></i></span>
+              <span>Mon 18:24</span>
+            </div>
+          </div>
+
+          <div class="lp-notch" aria-hidden="true">
+            <div class="lp-notch__head">
+              <div class="lp-notch__tabs">
+                <span class="is-active">Clipboard</span>
+                <span>System</span>
+                <span>Pairing</span>
+              </div>
+              <span class="lp-notch__count">12 items</span>
+            </div>
+            <div class="lp-notch__rows">
+              <div class="lp-notch__row">
+                <span class="lp-notch__icon">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M4 4.5h12M4 8.5h12M4 12.5h8M4 16.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+                  </svg>
+                </span>
+                <span class="lp-notch__text">
+                  <b>Design review notes</b>
+                  <small>Text · just now</small>
+                </span>
+                <span class="lp-notch__key">⌘V</span>
+              </div>
+              <div class="lp-notch__row">
+                <span class="lp-notch__icon">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <rect x="3" y="4" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+                    <circle cx="7.4" cy="8" r="1.1" fill="currentColor"></circle>
+                    <path d="m4.4 14 3.8-3.4 2.8 2.4 2.2-1.8 2.4 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </span>
+                <span class="lp-notch__text">
+                  <b>Screenshot 2026-12-13</b>
+                  <small>Image · 2 min ago</small>
+                </span>
+                <span class="lp-notch__key">⌘V</span>
+              </div>
+              <div class="lp-notch__row">
+                <span class="lp-notch__icon">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M8.2 11.8a3.2 3.2 0 0 0 4.5 0l2.6-2.6a3.2 3.2 0 0 0-4.5-4.5l-1.1 1.1M11.8 8.2a3.2 3.2 0 0 0-4.5 0L4.7 10.8a3.2 3.2 0 0 0 4.5 4.5l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+                  </svg>
+                </span>
+                <span class="lp-notch__text">
+                  <b>https://example.com/notch</b>
+                  <small>Link · 8 min ago</small>
+                </span>
+                <span class="lp-notch__key">⌘V</span>
+              </div>
+            </div>
+            <div class="lp-notch__foot">
+              <span class="lp-live" aria-hidden="true"></span>
+              Pixel 10a connected
+              <span class="lp-notch__sep">·</span>
+              received just now
+            </div>
+          </div>
+
+          <div class="lp-phone" data-parallax="-0.075" data-parallax-max="50" aria-hidden="true">
+            <div class="lp-phone__screen">
+              <div class="lp-phone__status">
+                <span>18:24</span>
+                <span class="lp-phone__signal"><i></i><i></i><i></i></span>
+              </div>
+              <div class="lp-phone__head">
+                <span class="lp-phone__close">Cancel</span>
+                <b>Share</b>
+                <span></span>
+              </div>
+              <div class="lp-phone__preview">
+                <span class="lp-phone__thumb">
+                  <svg viewBox="0 0 40 40" aria-hidden="true">
+                    <rect x="5" y="7" width="30" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+                    <circle cx="14" cy="16" r="2.2" fill="currentColor"></circle>
+                    <path d="m8 30 8-7 6 5 4-3 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </span>
+                <span class="lp-phone__file">
+                  <b>Screenshot.png</b>
+                  <small>PNG · 2.4 MB</small>
+                </span>
+              </div>
+              <div class="lp-phone__target">
+                <span class="lp-phone__avatar">M</span>
+                <span>
+                  <b>MacBook Pro</b>
+                  <small>Paired · on this network</small>
+                </span>
+                <span class="lp-live"></span>
+              </div>
+              <span class="lp-phone__send">Send</span>
+              <p class="lp-phone__note">Sends once over an encrypted local connection.</p>
+            </div>
+          </div>
+        </div>
+        </div>
+        <p class="lp-stage__caption">It opens from the notch. It hides when you move away.</p>
+      </div>
+    </section>
+
+    <section class="lp-story" id="how" data-story>
+      <div class="lp-story__sticky">
+        <div class="lp-wrap lp-story__inner">
+          <div class="lp-story__copy" data-reveal>
+            <p class="lp-eyebrow">How it works</p>
+            <h2 class="lp-h2 lp-story__title">
+              <span class="lp-mask"><span>Three small steps.</span></span>
+              <span class="lp-mask"><span>Then it disappears.</span></span>
+            </h2>
+            <p class="lp-story__lead">
+              Tray is meant to be forgotten. Pair once, share from any app, and
+              get back to what you were doing.
+            </p>
+
+            <div class="lp-story__steps">
+              {steps.map((step, index) => (
+                <article class="lp-story__step" data-story-step={index}>
+                  <span class="lp-step__number">{step.number}</span>
+                  <div class="lp-story__step-body">
+                    <h3>{step.title}</h3>
+                    <p>{step.body}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div class="lp-story__meter" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="lp-story__scene" aria-hidden="true">
+            <div class="lp-scene">
+              <div class="lp-menubar lp-scene__menubar">
+                <div class="lp-menubar__left">
+                  <span class="lp-menubar__mark"></span>
+                  <b>Tray</b>
+                  <span>File</span>
+                  <span>Edit</span>
+                  <span>View</span>
+                </div>
+                <div class="lp-menubar__right">
+                  <span>Mon 18:24</span>
+                </div>
+              </div>
+
+              <div class="lp-scene__notch">
+                <div class="lp-scene__pane" data-story-pane="0">
+                  <div class="lp-scene__head">
+                    <div class="lp-notch__tabs">
+                      <span class="is-active">Pairing</span>
+                      <span>Clipboard</span>
+                      <span>System</span>
+                    </div>
+                    <span class="lp-scene__tag">one-time code</span>
+                  </div>
+                  <div class="lp-pair">
+                    <span class="lp-pair__qr"><QrMark /></span>
+                    <span class="lp-pair__copy">
+                      <b>Scan with Tray</b>
+                      <small>Point the phone at the notch to pair.</small>
+                      <span class="lp-pair__code">482 913</span>
+                    </span>
+                  </div>
+                  <div class="lp-scene__foot">
+                    <span class="lp-live"></span>Waiting for a phone
+                    <span class="lp-notch__sep">·</span>expires in 4:59
+                  </div>
+                </div>
+
+                <div class="lp-scene__pane" data-story-pane="1">
+                  <div class="lp-scene__head">
+                    <div class="lp-notch__tabs">
+                      <span>Pairing</span>
+                      <span class="is-active">Clipboard</span>
+                      <span>System</span>
+                    </div>
+                    <span class="lp-scene__tag">local</span>
+                  </div>
+                  <div class="lp-receive">
+                    <span class="lp-receive__pulse"></span>
+                    <b>Waiting for Pixel 10a</b>
+                    <small>An encrypted local connection is open.</small>
+                    <span class="lp-receive__track"><i></i></span>
+                  </div>
+                  <div class="lp-scene__foot">
+                    <span class="lp-live"></span>Paired
+                    <span class="lp-notch__sep">·</span>on this network
+                  </div>
+                </div>
+
+                <div class="lp-scene__pane" data-story-pane="2">
+                  <div class="lp-scene__head">
+                    <div class="lp-notch__tabs">
+                      <span>Pairing</span>
+                      <span class="is-active">Clipboard</span>
+                      <span>System</span>
+                    </div>
+                    <span class="lp-scene__tag">12 items</span>
+                  </div>
+                  <div class="lp-scene__rows">
+                    <div class="lp-scene__row">
+                      <span class="lp-notch__icon">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <rect x="3" y="4" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+                          <circle cx="7.4" cy="8" r="1.1" fill="currentColor"></circle>
+                          <path d="m4.4 14 3.8-3.4 2.8 2.4 2.2-1.8 2.4 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                      </span>
+                      <span class="lp-notch__text">
+                        <b>Screenshot 2026-12-13</b>
+                        <small>Image · just now</small>
+                      </span>
+                      <span class="lp-notch__key">⌘V</span>
+                    </div>
+                    <div class="lp-scene__row">
+                      <span class="lp-notch__icon">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M4 4.5h12M4 8.5h12M4 12.5h8M4 16.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+                        </svg>
+                      </span>
+                      <span class="lp-notch__text">
+                        <b>Design review notes</b>
+                        <small>Text · 2 min ago</small>
+                      </span>
+                      <span class="lp-notch__key">⌘V</span>
+                    </div>
+                    <div class="lp-scene__row">
+                      <span class="lp-notch__icon">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M8.2 11.8a3.2 3.2 0 0 0 4.5 0l2.6-2.6a3.2 3.2 0 0 0-4.5-4.5l-1.1 1.1M11.8 8.2a3.2 3.2 0 0 0-4.5 0L4.7 10.8a3.2 3.2 0 0 0 4.5 4.5l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+                        </svg>
+                      </span>
+                      <span class="lp-notch__text">
+                        <b>https://example.com/notch</b>
+                        <small>Link · 8 min ago</small>
+                      </span>
+                      <span class="lp-notch__key">⌘V</span>
+                    </div>
+                  </div>
+                  <div class="lp-scene__foot">
+                    <span class="lp-live"></span>Screenshot received
+                    <span class="lp-notch__sep">·</span>just now
+                  </div>
+                </div>
+              </div>
+
+              <div class="lp-scene__phone">
+                <div class="lp-scene__phone-screen">
+                  <div class="lp-phone-view" data-story-pane="0">
+                    <div class="lp-phone__status">
+                      <span>18:24</span>
+                      <span class="lp-phone__signal"><i></i><i></i><i></i></span>
+                    </div>
+                    <div class="lp-scan">
+                      <span class="lp-scan__frame">
+                        <i></i><i></i><i></i><i></i>
+                        <svg class="lp-scan__ghost" viewBox="0 0 40 40" aria-hidden="true">
+                          <g fill="currentColor">
+                            <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+                            <rect x="23" y="7" width="10" height="10" rx="2"></rect>
+                            <rect x="7" y="23" width="10" height="10" rx="2"></rect>
+                            <rect x="10" y="10" width="4" height="4" rx="1" fill="#0a0a0a"></rect>
+                            <rect x="26" y="10" width="4" height="4" rx="1" fill="#0a0a0a"></rect>
+                            <rect x="10" y="26" width="4" height="4" rx="1" fill="#0a0a0a"></rect>
+                            <rect x="23" y="23" width="3" height="3"></rect>
+                            <rect x="29" y="23" width="4" height="4"></rect>
+                            <rect x="23" y="29" width="4" height="4"></rect>
+                            <rect x="29" y="30" width="3" height="3"></rect>
+                          </g>
+                        </svg>
+                      </span>
+                      <b>Point at the notch</b>
+                      <small>Pairing code · one time</small>
+                    </div>
+                  </div>
+
+                  <div class="lp-phone-view" data-story-pane="1">
+                    <div class="lp-phone__status">
+                      <span>18:24</span>
+                      <span class="lp-phone__signal"><i></i><i></i><i></i></span>
+                    </div>
+                    <div class="lp-phone__head">
+                      <span class="lp-phone__close">Cancel</span>
+                      <b>Share</b>
+                      <span></span>
+                    </div>
+                    <div class="lp-phone__preview">
+                      <span class="lp-phone__thumb">
+                        <svg viewBox="0 0 40 40" aria-hidden="true">
+                          <rect x="5" y="7" width="30" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+                          <circle cx="14" cy="16" r="2.2" fill="currentColor"></circle>
+                          <path d="m8 30 8-7 6 5 4-3 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                      </span>
+                      <span class="lp-phone__file">
+                        <b>Screenshot.png</b>
+                        <small>PNG · 2.4 MB</small>
+                      </span>
+                    </div>
+                    <div class="lp-phone__target">
+                      <span class="lp-phone__avatar">M</span>
+                      <span>
+                        <b>MacBook Pro</b>
+                        <small>Paired · on this network</small>
+                      </span>
+                      <span class="lp-live"></span>
+                    </div>
+                    <span class="lp-phone__send">Send</span>
+                  </div>
+
+                  <div class="lp-phone-view" data-story-pane="2">
+                    <div class="lp-phone__status">
+                      <span>18:24</span>
+                      <span class="lp-phone__signal"><i></i><i></i><i></i></span>
+                    </div>
+                    <div class="lp-sent">
+                      <span class="lp-sent__check">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                      </span>
+                      <b>Sent</b>
+                      <small>Screenshot is on your Mac clipboard.</small>
+                      <span class="lp-sent__meta">1.2 s · local network</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-band">
+      <div class="lp-band__ornament lp-band__ornament--outer" data-parallax="0.06" data-parallax-max="50" aria-hidden="true"></div>
+      <div class="lp-band__ornament lp-band__ornament--inner" data-parallax="-0.04" data-parallax-max="35" aria-hidden="true"></div>
+
+      <div class="lp-wrap lp-band__inner" data-reveal>
+        <p class="lp-eyebrow lp-eyebrow--inverse">Private by design</p>
+        <h2 class="lp-h2 lp-h2--inverse">
+          <span class="lp-mask"><span>The shortest path between</span></span>
+          <span class="lp-mask"><span>two devices is <span class="lp-serif-accent">not the internet</span>.</span></span>
+        </h2>
+        <p class="lp-band__lead">
+          Tray speaks directly to your Mac over the local network. There is no
+          relay, no account and no copy left in the cloud.
+        </p>
+        <dl class="lp-facts">
+          {facts.map(([label, detail], index) => (
+            <div class="lp-fact" data-reveal data-reveal-delay={120 + index * 80}>
+              <dt>{label}</dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section class="lp-section" id="clipboard">
+      <div class="lp-wrap lp-split">
+        <div class="lp-split__copy" data-reveal>
+          <p class="lp-eyebrow">Clipboard</p>
+          <h2 class="lp-h2">
+            <span class="lp-mask"><span>Everything you</span></span>
+            <span class="lp-mask"><span>copy, within reach.</span></span>
+          </h2>
+          <p class="lp-section__lead">
+            The notch keeps the last 20 items from both devices. Text and images,
+            ready to paste again or drag straight into another app.
+          </p>
+          <ul class="lp-list">
+            <li>
+              <b>Text and images</b>
+              <span>Links, notes and screenshots arrive intact, with image metadata stripped.</span>
+            </li>
+            <li>
+              <b>Last 20 items</b>
+              <span>Newest first, in memory only. Nothing is written to disk.</span>
+            </li>
+            <li>
+              <b>Click or drag</b>
+              <span>Put an item back on the clipboard, or drag it into any Mac app.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="lp-panel-layer" data-parallax="0.07" data-parallax-max="60">
+          <div class="lp-panel" data-reveal data-reveal-delay="120" aria-hidden="true">
+            <div class="lp-panel__head">
+              <span class="lp-panel__mark"></span>
+              <b>Clipboard</b>
+              <span class="lp-panel__count">12 items</span>
+            </div>
+            <div class="lp-panel__rows">
+              {clipboardRows.map((row) => (
+                <div class="lp-panel__row">
+                  <span class="lp-panel__icon">
+                    {row.kind === "image" ? (
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <rect x="3" y="4" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+                        <circle cx="7.4" cy="8" r="1.1" fill="currentColor"></circle>
+                        <path d="m4.4 14 3.8-3.4 2.8 2.4 2.2-1.8 2.4 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M4 4.5h12M4 8.5h12M4 12.5h8M4 16.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+                      </svg>
+                    )}
+                  </span>
+                  <span class="lp-panel__text">
+                    <b>{row.title}</b>
+                    <small>{row.meta}</small>
+                  </span>
+              </div>
+            ))}
+          </div>
+          <div class="lp-panel__foot">
+            <span>Stored in memory</span>
+            <span class="lp-kbd">⌘V</span>
+          </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-section lp-section--soft">
+      <div class="lp-wrap">
+        <a class="lp-ds-card" href="/design-system" data-reveal>
+          <div class="lp-ds-card__copy">
+            <p class="lp-eyebrow">Design system</p>
+            <h2 class="lp-h2">
+              <span class="lp-mask"><span>The visual language,</span></span>
+              <span class="lp-mask"><span>in the open.</span></span>
+            </h2>
+            <p class="lp-section__lead">
+              Tokens, type, color, the pure-black notch and every screen of the
+              app, documented as a living site instead of a static PDF.
+            </p>
+            <span class="lp-btn lp-btn--outline lp-ds-card__cta">
+              Open the design system
+              <svg class="lp-arrow" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="lp-ds-card__specimen" data-parallax="-0.06" data-parallax-max="50" aria-hidden="true">
+            <div class="lp-specimen__type">
+              <span class="lp-specimen__glyph">Aa</span>
+              <span class="lp-specimen__meta">SF Pro · Inter fallback</span>
+            </div>
+            <div class="lp-specimen__swatches">
+              <span><i style="background:#0071E3"></i>Accent</span>
+              <span><i style="background:#3E9B5F"></i>Success</span>
+              <span><i style="background:#F0892E"></i>Warning</span>
+              <span><i style="background:#000000"></i>Notch</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="lp-section lp-download" id="download">
+      <div class="lp-wrap lp-download__inner" data-reveal>
+        <p class="lp-eyebrow">Download</p>
+        <h2 class="lp-h2">
+          <span class="lp-mask"><span>Get Tray running</span></span>
+          <span class="lp-mask"><span>on your desk.</span></span>
+        </h2>
+        <p class="lp-section__lead">
+          Tray is built from source. The Mac app and the Android app share one
+          protocol and one token file, so the two sides stay in step.
+        </p>
+        <div class="lp-actions">
+          <a class="lp-btn lp-btn--dark" href={`${repo}#macos`} target="_blank" rel="noreferrer">
+            Build for macOS
+            <svg class="lp-arrow" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </a>
+          <a class="lp-btn lp-btn--outline" href={`${repo}#android`} target="_blank" rel="noreferrer">
+            Build for Android
+          </a>
+        </div>
+
+        <div class="lp-command" data-command>
+          <span class="lp-command__prompt" aria-hidden="true">$</span>
+          <code>git clone https://github.com/Febry3/mv-andro2mac</code>
+          <button class="lp-command__copy" type="button" data-copy-command>Copy</button>
+        </div>
+
+        <p class="lp-download__meta">Xcode 16+ · JDK 21 · Requires macOS 14 and Android 10</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-wrap">
+      <div class="lp-footer__top">
+        <div class="lp-footer__brand">
+          <a class="lp-brand" href="/" aria-label="Tray home">
+            <span class="lp-mark" aria-hidden="true"></span>
+            <span>Tray</span>
+          </a>
+          <p>Quiet software for everyday transfers. Phone to Mac, without the cloud.</p>
+        </div>
+        <nav class="lp-footer__col" aria-label="Product">
+          <span class="lp-footer__label">Product</span>
+          <a href="#how">How it works</a>
+          <a href="#clipboard">Clipboard</a>
+          <a href="#download">Download</a>
+        </nav>
+        <nav class="lp-footer__col" aria-label="Reference">
+          <span class="lp-footer__label">Reference</span>
+          <a href="/design-system">Design system</a>
+          <a href={`${repo}/blob/main/protocol/protocol.md`} target="_blank" rel="noreferrer">Protocol</a>
+          <a href={`${repo}/blob/main/protocol/spec.md`} target="_blank" rel="noreferrer">Product spec</a>
+        </nav>
+        <nav class="lp-footer__col" aria-label="Source">
+          <span class="lp-footer__label">Source</span>
+          <a href={repo} target="_blank" rel="noreferrer">GitHub</a>
+          <a href={`${repo}/issues`} target="_blank" rel="noreferrer">Issues</a>
+        </nav>
+      </div>
+      <div class="lp-footer__wordmark" data-parallax="0.04" data-parallax-max="34" aria-hidden="true">tray</div>
+      <div class="lp-footer__bottom">
+        <span>Made for Android and macOS.</span>
+        <span>Tray · 2026</span>
+      </div>
+    </div>
+  </footer>
+</LandingLayout>

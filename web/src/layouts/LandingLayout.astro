@@ -1,0 +1,51 @@
+---
+import "../styles/tokens.generated.css";
+import "../styles/landing.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Tray — Copy on your phone. Paste on your Mac.",
+  description = "Tray sends text and images from Android to your Mac over your local network. No account, no cloud, no waiting.",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:opsz,wght@14..32,400..700&display=swap"
+    />
+    <script is:inline>
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("lp-motion");
+      }
+    </script>
+    <noscript>
+      <style>
+        [data-reveal] {
+          opacity: 1 !important;
+          translate: none !important;
+        }
+      </style>
+    </noscript>
+  </head>
+  <body class="lp-body">
+    <slot />
+    <script>
+      import "../scripts/landing";
+    </script>
+  </body>
+</html>

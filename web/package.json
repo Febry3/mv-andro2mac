@@ -1,7 +1,7 @@
 {
-  "name": "tray-design-system",
+  "name": "tray-web",
   "version": "0.1.0",
-  "description": "Tray design system and component documentation",
+  "description": "Tray landing page and design system documentation",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",

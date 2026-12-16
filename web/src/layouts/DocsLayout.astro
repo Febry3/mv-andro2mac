@@ -13,32 +13,34 @@ const { title, description = "Tray design system and component documentation." }
 
 const path = (Astro.url.pathname.replace(/\/$/, "") || "/");
 
+const base = "/design-system";
+
 const groups = [
   {
     label: "Start",
-    items: [{ href: "/", label: "Overview" }],
+    items: [{ href: base, label: "Overview" }],
   },
   {
     label: "Foundations",
     items: [
-      { href: "/color", label: "Color" },
-      { href: "/type", label: "Typography" },
-      { href: "/icons", label: "Icons" },
-      { href: "/space", label: "Space & motion" },
+      { href: `${base}/color`, label: "Color" },
+      { href: `${base}/type`, label: "Typography" },
+      { href: `${base}/icons`, label: "Icons" },
+      { href: `${base}/space`, label: "Space & motion" },
     ],
   },
   {
     label: "Components",
     items: [
-      { href: "/components", label: "Buttons & cards" },
-      { href: "/notch", label: "Top notch" },
-      { href: "/interactive-notch", label: "Interactive notch" },
-      { href: "/mobile", label: "Mobile app" },
+      { href: `${base}/components`, label: "Buttons & cards" },
+      { href: `${base}/notch`, label: "Top notch" },
+      { href: `${base}/interactive-notch`, label: "Interactive notch" },
+      { href: `${base}/mobile`, label: "Mobile app" },
     ],
   },
   {
     label: "Reference",
-    items: [{ href: "/tokens", label: "Design tokens" }],
+    items: [{ href: `${base}/tokens`, label: "Design tokens" }],
   },
 ];
 
@@ -53,6 +55,7 @@ const isActive = (href: string) => path === href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · Tray Design</title>
     <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -80,8 +83,9 @@ const isActive = (href: string) => path === href;
       <aside class="ds-sidebar">
         <a class="ds-brand" href="/">
           <span class="ds-mark" aria-hidden="true"></span>
-          <span>Tray Design</span>
+          <span>Tray</span>
         </a>
+        <a class="ds-back" href="/">Back to landing page</a>
 
         <nav class="ds-nav-mobile" aria-label="Sections">
           {flat.map((item) => (
@@ -116,7 +120,7 @@ const isActive = (href: string) => path === href;
       <div class="ds-main">
         <header class="ds-topbar">
           <div class="ds-breadcrumb">
-            Design system&nbsp;/&nbsp;<b>{title}</b>
+            <a href="/">Tray</a>&nbsp;/&nbsp;<a href="/design-system">Design system</a>&nbsp;/&nbsp;<b>{title}</b>
           </div>
           <ThemeToggle client:load />
         </header>

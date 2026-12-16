@@ -1,7 +1,7 @@
 ---
-import DocsLayout from "../layouts/DocsLayout.astro";
-import CopyButton from "../components/react/CopyButton";
-import tokens from "../../design/tokens.json";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import CopyButton from "../../components/react/CopyButton";
+import tokens from "../../../design/tokens.json";
 
 const colorNames = Object.keys(tokens.color.dark);
 
@@ -57,7 +57,7 @@ const css = cssLines.join("\n");
 
   <div class="row" style="margin-top:24px;">
     <a class="btn btn--primary" href="/tokens.json" download>Download tokens.json</a>
-    <a class="btn btn--secondary" href="/color">See color</a>
+    <a class="btn btn--secondary" href="/design-system/color">See color</a>
   </div>
 
   <section class="section">
@@ -204,7 +204,7 @@ const css = cssLines.join("\n");
           and render through <code class="token-inline">TrayIcon</code>. Sizes
           are 16, 20, 24 and 32; the default stroke is 1.8.
         </p>
-        <a class="btn btn--secondary btn--sm" href="/icons" style="margin-top:14px;">
+        <a class="btn btn--secondary btn--sm" href="/design-system/icons" style="margin-top:14px;">
           Open icon gallery
         </a>
       </article>
