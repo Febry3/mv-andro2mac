@@ -26,6 +26,8 @@ public enum Limits {
         4 + maxHeaderBytes + maxImageBytes + tagBytes         // 20,975,636
 
     public static let maxResponseCiphertext = 4096
+    public static let maxPullResponseCiphertext =
+        4 + maxHeaderBytes + maxImageBytes + tagBytes         // 20,975,636
 
     public static let idleReadTimeout: TimeInterval = 10
     public static let connectionTimeout: TimeInterval = 60

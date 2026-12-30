@@ -24,6 +24,7 @@ object RequestRules {
     const val TYPE_TEXT = "text"
     const val TYPE_IMAGE = "image"
     const val TYPE_PAIR = "pair"
+    const val TYPE_PULL = "pull"
 
     const val MIME_TEXT = "text/plain"
 
@@ -38,18 +39,19 @@ object RequestRules {
         TYPE_TEXT -> Protocol.MAX_TEXT_BYTES
         TYPE_IMAGE -> Protocol.MAX_IMAGE_BYTES
         TYPE_PAIR -> Protocol.MAX_PAIR_LABEL_BYTES
+        TYPE_PULL -> Protocol.MAX_PULL_PAYLOAD_BYTES
         else -> null
     }
 
     fun mimeAllowed(type: String, mime: String): Boolean = when (type) {
-        TYPE_TEXT, TYPE_PAIR -> mime == MIME_TEXT
+        TYPE_TEXT, TYPE_PAIR, TYPE_PULL -> mime == MIME_TEXT
         TYPE_IMAGE -> mime in IMAGE_MIMES
         else -> false
     }
 
     /** Throws unsupported_type unless the type/MIME pair is valid and known. */
     fun requireSupported(type: String, mime: String) {
-        if (type !in setOf(TYPE_TEXT, TYPE_IMAGE, TYPE_PAIR) || !mimeAllowed(type, mime)) {
+        if (type !in setOf(TYPE_TEXT, TYPE_IMAGE, TYPE_PAIR, TYPE_PULL) || !mimeAllowed(type, mime)) {
             throw ProtocolException(FailureReason.UNSUPPORTED_TYPE, "type_or_mime")
         }
     }

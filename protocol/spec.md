@@ -7,25 +7,37 @@ ad-hoc signing, direct install only.
 
 ## Problem Statement
 
-Moving a link, a 2FA code, a screenshot or a photo from an Android phone to a
+Moving a link, a note, a screenshot or a photo between an Android phone and a
 MacBook means emailing it to yourself, putting it in a cloud drive, or bouncing it
 through a chat app. That is slow, needs the internet, and leaves copies of things
-that are often sensitive — passwords, tokens, personal photos — on other people's
+that are often sensitive — tokens, notes, personal photos — on other people's
 servers. Meanwhile both devices are usually sitting on the same Wi-Fi.
 
-The user wants one short path: share from Android, confirm, and paste on the Mac.
+The user wants short, explicit local paths in both directions: copy or share text
+or an image on Android and paste on the Mac, or copy text or an image on the Mac
+and pull it straight onto Android.
 
 ## Solution
 
-Two locally installed apps with no cloud and no accounts.
+Two locally installed apps with no cloud, no accounts, no Apple Developer ID and
+no Google Play Store account required.
 
 The Mac runs a menu bar app that advertises itself on the local network with
-Bonjour. The phone pairs with it once by scanning a QR code shown on the Mac. After
-that, sharing text or an image from Android's share sheet opens a preview; a single
-explicit tap on Send opens one short-lived, authenticated, encrypted TCP connection,
-delivers the item, and the Mac puts it on the clipboard. The phone shows a result
-only after the Mac's authenticated acknowledgement. The Mac shows a small
-"copied" panel at the notch.
+Bonjour (plus a UDP broadcast fallback on port 42424). The phone pairs with it
+once by scanning a QR code shown on the Mac.
+
+- **Android → Mac**: highlight text anywhere and tap **Copy to Mac** in Android's
+  floating text-selection toolbar (`ACTION_PROCESS_TEXT`), share text or an image
+  via Android's share sheet (`ACTION_SEND`), or send the current Android clipboard
+  (text or copied image) via the Connected screen, widget, or Quick Settings tile.
+  Every exported path shows a quick preview and sends only on an explicit tap.
+- **Mac → Android**: copy text or an image on the Mac (or pick an item in Tray's
+  notch/clipboard panel), then tap **Get from Mac** in the Android app, widget, or
+  Quick Settings tile. Android opens one short-lived authenticated TCP connection
+  with a `pull` request, receives the latest non-sensitive Mac item (images arrive
+  as orientation-corrected, EXIF-stripped PNG), copies it to Android's clipboard,
+  and lets the user save images to Photos or share them. Because Android pulls on
+  demand, no background server or persistent notification is needed on the phone.
 
 The wire contract is a fixed, versioned protocol shared by both apps: AES-256-GCM
 with per-connection keys derived from a pre-shared pairing key via HMAC-SHA256. A
@@ -120,8 +132,12 @@ only the pairing key authenticates.
     works offline and keeps my data local.
 41. As the user, I want the app to be uninstallable like any local build, with no
     store review, so I can iterate on it myself.
-42. As the user, I want a clear boundary that this is one-way, so I do not expect
-    Mac-to-Android transfer or phantom features.
+42. As the user, I want to copy text or an image on my Mac and pull it onto my
+    Android clipboard (and save images to Photos) over the same encrypted local
+    connection, without running a background server on Android.
+43. As the phone user, I want a **Copy to Mac** option directly in Android's
+    floating text-selection toolbar (`ACTION_PROCESS_TEXT`), so I can highlight
+    text in any app and send it to my Mac without leaving the app.
 
 ## Implementation Decisions
 
@@ -164,8 +180,11 @@ only the pairing key authenticates.
   then re-encode as PNG with no metadata.
 - **Discovery.** Bonjour service `_tray._tcp`, instance
   `Tray-<first 4 hex of macId>`, TXT `v=1` and `id=<macId base64url unpadded>`.
-  The OS picks the port. Discovery results are untrusted. On Android stop discovery
-  when leaving the screen, and use a `MulticastLock` on versions that need it.
+  The OS picks the port. Also answer UDP broadcast `TRAY-DISCOVER 1` on port
+  42424 with `TRAY-HERE 1 <port> <macId>`, so networks that filter multicast
+  between clients still work. Discovery results are untrusted. On Android stop
+  discovery when leaving the screen, and use a `MulticastLock` on versions that
+  need it.
 - **Android UX.** Compose screens: Home, Pairing, Share, Result. Share activity is
   exported by necessity, so it must require an explicit Send tap and must never
   send on activity creation. Register `tray://` nowhere; the QR payload is
@@ -179,12 +198,15 @@ only the pairing key authenticates.
   `clipboard_failed`; transport and authentication failures are not error responses.
   The phone maps these plus local failures to the plain-language list in the user
   stories.
-- **Dependencies.** Platform frameworks only, except Google code scanner for QR
-  scanning, which is named in the handoff. No other third-party dependency without
-  asking the user.
-- **Signing and identity.** `dev.febry.tray` for both apps; Mac app signed to
-  run locally with sandbox entitlements; Android installed directly over adb. No
-  App Store or Play Store path.
+- **Dependencies.** Platform frameworks only, except AndroidX CameraX and ZXing
+  core for on-device QR scanning without Google Play Services. No other
+  third-party dependency without asking the user.
+- **Signing and identity.** `dev.febry.tray` for both apps; Mac app built from
+  source and signed locally with a self-signed Login Keychain certificate (falling
+  back to ad-hoc) with App Sandbox entitlements so Keychain ACLs and Local Network
+  permissions stay stable across rebuilds with no Apple Developer ID; Android built
+  as a `debuggable=false` R8-minified release APK signed with a personal local
+  keystore and installed via `adb install -r` with no Play Store account.
 - **Milestone gate.** Crypto and framing ship together on both platforms before any
   discovery, pairing or UI work. A failing test vector stops the line.
 
@@ -226,9 +248,7 @@ Wi-Fi and phone hotspot on real devices.
 
 ## Out of Scope
 
-- Mac → Android transfer.
-- Background clipboard watching on Android.
-- History, notch inbox, drag out, OCR/text extraction.
+- Background clipboard watching or background TCP listener on Android.
 - Sensors, fan, brightness or volume controls.
 - Developer tools (JSON inspector, JWT tools, webhooks) — explicitly rejected.
 - Cloud, accounts, analytics, internet relay, multiple phones per Mac.
@@ -250,7 +270,7 @@ Wi-Fi and phone hotspot on real devices.
   available from the local cache.
 - Open items to verify against current official docs during implementation, not
   assumptions: Android's local-network permission behaviour when targeting API 37;
-  HEIC decode support through ImageIO; Google code scanner availability on the
-  user's phone; multicast behaviour on a phone hotspot.
+  HEIC decode support through ImageIO; camera QR scanning on phones without
+  Google Play Services; multicast behaviour on a phone hotspot.
 - The notch panel is the last milestone by intent. Everything before it must work
   without visual confirmation on the Mac.

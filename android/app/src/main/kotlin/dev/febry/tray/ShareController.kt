@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.febry.tray.clipboard.TrayEndpointStore
 import dev.febry.tray.net.DiscoveryResult
 import dev.febry.tray.net.MacDiscovery
 import dev.febry.tray.net.TrayTransport
@@ -19,6 +20,7 @@ import dev.febry.tray.share.AndroidContentAccess
 import dev.febry.tray.share.ImagePreview
 import dev.febry.tray.share.ShareItem
 import dev.febry.tray.share.ShareReader
+import java.net.InetAddress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,7 @@ class ShareController(
     private val pairings = AndroidPairing(context)
     private val discovery = MacDiscovery(context)
     private val transport = TrayTransport()
+    private val endpoints = TrayEndpointStore(context.applicationContext)
     private val reader = ShareReader(
         access = AndroidContentAccess(context),
         ownAuthorities = setOf(
@@ -142,11 +145,6 @@ class ShareController(
                     publish { it.copy(sending = false, failure = FailureReason.NOT_PAIRED) }
                     return@launch
                 }
-                val found = discovery.discover(paired.macId)
-                if (found !is DiscoveryResult.Found) {
-                    publish { it.copy(sending = false, failure = FailureReason.MAC_NOT_FOUND) }
-                    return@launch
-                }
                 val (type, mime, payload) = when (content) {
                     is ShareContent.Text -> Triple(
                         RequestRules.TYPE_TEXT,
@@ -159,15 +157,51 @@ class ShareController(
                         content.bytes,
                     )
                 }
-                val result = transport.send(
-                    host = found.mac.host,
-                    port = found.mac.port,
-                    pairingId = paired.pairingId,
-                    key = key,
-                    type = type,
-                    mime = mime,
-                    payload = payload,
-                )
+
+                val cached = endpoints.read()
+                var result: SendResult? = null
+                if (cached != null) {
+                    val address = try {
+                        InetAddress.getByName(cached.first)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (address != null) {
+                        val attempt = transport.send(
+                            host = address,
+                            port = cached.second,
+                            pairingId = paired.pairingId,
+                            key = key,
+                            type = type,
+                            mime = mime,
+                            payload = payload,
+                        )
+                        val reason = (attempt as? SendResult.Failed)?.reason
+                        if (attempt is SendResult.Ok ||
+                            (reason != FailureReason.MAC_NOT_FOUND && reason != FailureReason.TIMEOUT)
+                        ) {
+                            result = attempt
+                        }
+                    }
+                }
+
+                if (result == null) {
+                    val found = discovery.discover(paired.macId)
+                    if (found !is DiscoveryResult.Found) {
+                        publish { it.copy(sending = false, failure = FailureReason.MAC_NOT_FOUND) }
+                        return@launch
+                    }
+                    found.mac.host.hostAddress?.let { endpoints.write(it, found.mac.port) }
+                    result = transport.send(
+                        host = found.mac.host,
+                        port = found.mac.port,
+                        pairingId = paired.pairingId,
+                        key = key,
+                        type = type,
+                        mime = mime,
+                        payload = payload,
+                    )
+                }
                 when (result) {
                     SendResult.Ok -> publish {
                         it.copy(sending = false, sent = true, failure = null, pairedName = paired.macLabel)

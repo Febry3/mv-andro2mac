@@ -1,5 +1,25 @@
 # Third-party notices
 
+## ZXing core
+
+ZXing ("Zebra Crossing") core library, used for on-device QR decoding.
+Source: https://github.com/zxing/zxing
+
+Copyright 2008 ZXing authors
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0
+
+## AndroidX CameraX
+
+CameraX camera APIs, used for live camera preview and frame analysis.
+Source: https://developer.android.com/jetpack/androidx/releases/camera
+
+Copyright The Android Open Source Project
+
+Licensed under the Apache License, Version 2.0.
+
 ## Google Sans
 
 Google Sans and Google Sans Text are bundled with the Android app.

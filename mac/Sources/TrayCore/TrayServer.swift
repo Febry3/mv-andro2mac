@@ -6,9 +6,11 @@ public final class TrayServer {
     private let store: PairingStore
     private let offers: PairingOfferStore
     private let sink: ClipboardSink
+    private let source: ClipboardSource?
     private let macId: Data
 
     private var listener: NWListener?
+    private var discoveryResponder: LocalDiscoveryResponder?
     private var activeConnections = 0
     private var nextConnectionID = 0
     private var started = false
@@ -24,6 +26,7 @@ public final class TrayServer {
         store: PairingStore,
         offers: PairingOfferStore,
         sink: ClipboardSink,
+        source: ClipboardSource? = nil,
         macId: Data,
         advertise: Bool = true
     ) {
@@ -31,6 +34,7 @@ public final class TrayServer {
         self.store = store
         self.offers = offers
         self.sink = sink
+        self.source = source
         self.macId = macId
     }
 
@@ -48,7 +52,7 @@ public final class TrayServer {
             parameters.includePeerToPeer = true
             let listener = try NWListener(using: parameters, on: .any)
             if advertise {
-                let name = "Tray-\(macId.prefix(2).hexString)"
+                let name = LocalDiscovery.serviceName(macId: macId)
                 let txt = TXTRecord.encode([
                     ("v", "1"),
                     ("id", macId.base64URLString),
@@ -88,6 +92,13 @@ public final class TrayServer {
                 self?.accept(connection)
             }
             self.listener = listener
+            if advertise {
+                let responder = LocalDiscoveryResponder(macId: macId) { [weak self] in
+                    self?.boundPort
+                }
+                responder.start(queue: queue)
+                self.discoveryResponder = responder
+            }
             listener.start(queue: queue)
         } catch {
             report(
@@ -112,6 +123,7 @@ public final class TrayServer {
             store: store,
             offers: offers,
             sink: sink,
+            source: source,
             log: { reason in
                 NSLog("Tray connection %@", reason)
             },

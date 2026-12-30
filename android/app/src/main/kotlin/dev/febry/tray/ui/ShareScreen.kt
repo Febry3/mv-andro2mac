@@ -98,7 +98,7 @@ fun ShareScreen(
                 TrayWordmark()
                 Spacer(Modifier.weight(1f))
                 TrayPill(
-                    text = "One-way",
+                    text = "Local only",
                     container = MaterialTheme.colorScheme.surface,
                     content = MaterialTheme.colorScheme.onSurfaceVariant,
                     dot = true,

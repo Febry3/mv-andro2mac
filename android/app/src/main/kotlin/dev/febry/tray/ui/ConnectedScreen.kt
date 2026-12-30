@@ -1,27 +1,30 @@
 package dev.febry.tray.ui
 
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,27 +34,41 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.febry.tray.DiscoveryUi
 import dev.febry.tray.TrayUiState
+import dev.febry.tray.clipboard.ClipboardOutcome
+import dev.febry.tray.clipboard.ClipboardPullState
+import dev.febry.tray.clipboard.ClipboardSendState
+import dev.febry.tray.clipboard.MacPullItem
 import dev.febry.tray.protocol.FailureReason
 
 @Composable
 fun ConnectedScreen(
     state: TrayUiState,
+    clipboardState: ClipboardSendState,
+    pullState: ClipboardPullState,
     onCheck: () -> Unit,
     onPairAnother: () -> Unit,
     onUnpair: () -> Unit,
-    onEnableSync: () -> Unit,
-    onToggleSync: () -> Unit,
+    onSendClipboard: () -> Unit,
+    onPullFromMac: () -> Unit,
+    onCopyPulledAgain: () -> Unit,
+    onSavePulledImage: () -> Unit,
+    onSharePulledImage: (Uri, String) -> Unit,
 ) {
     val paired = state.paired ?: return
     var confirmUnpair by remember { mutableStateOf(false) }
+    val clipboardOutcome = (clipboardState as? ClipboardSendState.Finished)?.outcome
+    val clipboardSending = clipboardState is ClipboardSendState.Sending
+    val clipboardFailure = (clipboardOutcome as? ClipboardOutcome.Failed)?.reason
+    val pullFailure = (pullState as? ClipboardPullState.Failed)?.reason
 
     val discovery = state.discovery
     val online = discovery is DiscoveryUi.Found
@@ -74,6 +91,7 @@ fun ConnectedScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(top = 8.dp, bottom = 20.dp),
         ) {
@@ -86,9 +104,9 @@ fun ConnectedScreen(
                 TrayWordmark()
             }
 
-            Spacer(Modifier.height(34.dp))
+            Spacer(Modifier.height(26.dp))
             TwoToneHeading(first = "Your Mac is", second = "ready.")
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(20.dp))
             MacHeroCard(
                 macLabel = paired.macLabel,
                 statusDetail = statusDetail,
@@ -106,15 +124,32 @@ fun ConnectedScreen(
                 Spacer(Modifier.height(12.dp))
                 FailureCard(failure)
             }
+            if (clipboardFailure != null) {
+                Spacer(Modifier.height(12.dp))
+                FailureCard(clipboardFailure)
+            }
+            if (pullFailure != null) {
+                Spacer(Modifier.height(12.dp))
+                FailureCard(pullFailure)
+            }
 
-            Spacer(Modifier.weight(1f))
-            AutoSyncRow(
-                enabled = state.clipboardSyncEnabled,
-                paused = state.clipboardSyncPaused,
-                onEnable = onEnableSync,
-                onToggle = onToggleSync,
+            Spacer(Modifier.height(16.dp))
+            SendClipboardCard(
+                sending = clipboardSending,
+                outcome = clipboardOutcome,
+                onSend = onSendClipboard,
             )
-            Spacer(Modifier.height(4.dp))
+
+            Spacer(Modifier.height(10.dp))
+            PullFromMacCard(
+                pullState = pullState,
+                onPull = onPullFromMac,
+                onCopyAgain = onCopyPulledAgain,
+                onSaveImage = onSavePulledImage,
+                onShareImage = onSharePulledImage,
+            )
+
+            Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -156,7 +191,7 @@ fun ConnectedScreen(
             onDismissRequest = { confirmUnpair = false },
             title = { Text("Unpair this Mac?") },
             text = {
-                Text("This deletes the pairing key from this phone immediately. You will need to scan a new QR code to send again.")
+                Text("This deletes the pairing key from this phone immediately. You will need to scan a new QR code to transfer again.")
             },
             confirmButton = {
                 TextButton(
@@ -194,7 +229,7 @@ private fun MacHeroCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(260.dp),
+            .height(232.dp),
         shape = RoundedCornerShape(32.dp),
         color = hero,
         border = border,
@@ -216,13 +251,13 @@ private fun MacHeroCard(
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             PhoneMacLink(
                 active = active,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = macLabel,
                 modifier = Modifier.fillMaxWidth(),
@@ -246,53 +281,202 @@ private fun MacHeroCard(
 }
 
 @Composable
-private fun AutoSyncRow(
-    enabled: Boolean,
-    paused: Boolean,
-    onEnable: () -> Unit,
-    onToggle: () -> Unit,
+private fun SendClipboardCard(
+    sending: Boolean,
+    outcome: ClipboardOutcome?,
+    onSend: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "Auto sync",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = when {
-                    !enabled -> "Enable in Accessibility"
-                    paused -> "Paused"
-                    else -> "Copied text → Mac"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "Phone → Mac",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = when {
+                        sending -> "Sending clipboard to your Mac…"
+                        outcome is ClipboardOutcome.Sent -> "Sent · press ⌘V on your Mac"
+                        outcome is ClipboardOutcome.Failed -> "Couldn't send"
+                        outcome != null -> outcome.message
+                        else -> "Send copied text or an image to your Mac, or highlight text in any app and tap Copy to Mac."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            TrayPill(
+                text = if (sending) "Sending…" else "Send",
+                onClick = if (sending) null else onSend,
+                container = MaterialTheme.colorScheme.primary,
+                content = MaterialTheme.colorScheme.onPrimary,
             )
         }
-        Switch(
-            checked = enabled && !paused,
-            modifier = Modifier.semantics {
-                contentDescription = "Automatic clipboard sync"
-            },
-            onCheckedChange = { wanted ->
-                if (!enabled) {
-                    onEnable()
-                } else if (wanted != !paused) {
-                    onToggle()
+    }
+}
+
+@Composable
+private fun PullFromMacCard(
+    pullState: ClipboardPullState,
+    onPull: () -> Unit,
+    onCopyAgain: () -> Unit,
+    onSaveImage: () -> Unit,
+    onShareImage: (Uri, String) -> Unit,
+) {
+    val pulling = pullState is ClipboardPullState.Pulling
+    val received = (pullState as? ClipboardPullState.Received)?.item
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Mac → Phone",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = when (pullState) {
+                            ClipboardPullState.Idle ->
+                                "Copy text or an image on your Mac, then tap Get to copy it onto this phone."
+                            ClipboardPullState.Pulling ->
+                                "Pulling from your Mac…"
+                            ClipboardPullState.Empty ->
+                                FailureReason.MAC_CLIPBOARD_EMPTY.message
+                            is ClipboardPullState.Failed ->
+                                "Couldn't pull from Mac"
+                            is ClipboardPullState.Received -> when (pullState.item) {
+                                is MacPullItem.Text -> "Copied to Android clipboard · ready to paste"
+                                is MacPullItem.Image -> "Image copied to clipboard · paste or save below"
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surface,
-                uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            ),
-        )
+                Spacer(Modifier.width(12.dp))
+                TrayPill(
+                    text = if (pulling) "Getting…" else "Get",
+                    onClick = if (pulling) null else onPull,
+                    container = MaterialTheme.colorScheme.primary,
+                    content = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+
+            if (received is MacPullItem.Text) {
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Text(
+                        text = received.text,
+                        modifier = Modifier.padding(12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onCopyAgain,
+                    modifier = Modifier.height(38.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
+                    Text("Copy again")
+                }
+            } else if (received is MacPullItem.Image) {
+                Spacer(Modifier.height(12.dp))
+                if (received.preview != null) {
+                    Image(
+                        bitmap = received.preview.asImageBitmap(),
+                        contentDescription = "Image from Mac",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onSaveImage,
+                        enabled = !received.savedToPhotos,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    ) {
+                        Text(if (received.savedToPhotos) "Saved" else "Save")
+                    }
+                    if (received.contentUri != null) {
+                        OutlinedButton(
+                            onClick = { onShareImage(received.contentUri, received.mime) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        ) {
+                            Text("Share")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onCopyAgain,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    ) {
+                        Text("Copy")
+                    }
+                }
+            }
+        }
     }
 }

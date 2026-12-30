@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import TrayCore
 
 final class PasteboardSink: ClipboardSink {
@@ -62,5 +63,89 @@ final class TrayClipboardSink: ClipboardSink {
         let prepared = try pasteboard.prepare(item)
         try pasteboard.writePrepared(prepared)
         onPrepared(prepared)
+    }
+}
+
+/// Reads the live Mac pasteboard for authenticated `pull` requests from the
+/// paired Android phone. Password-manager items marked concealed or transient
+/// are never served.
+final class PasteboardSource: ClipboardSource, @unchecked Sendable {
+    private let pasteboard: NSPasteboard
+    private let maxImageSourceBytes = 32 << 20
+
+    init(pasteboard: NSPasteboard = .general) {
+        self.pasteboard = pasteboard
+    }
+
+    func readLatest() throws -> ReceivedItem? {
+        if Thread.isMainThread {
+            return try readOnMain()
+        }
+        return try DispatchQueue.main.sync {
+            try readOnMain()
+        }
+    }
+
+    private func readOnMain() throws -> ReceivedItem? {
+        let types = pasteboard.types ?? []
+        let concealed = types.contains(NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+            || types.contains(NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
+        if concealed {
+            return nil
+        }
+
+        if let text = pasteboard.string(forType: .string), !text.isEmpty {
+            guard text.utf8.count <= Limits.maxTextBytes else {
+                throw ClipboardError.invalidPayload
+            }
+            return .text(text)
+        }
+
+        let imageCandidates: [(NSPasteboard.PasteboardType, String)] = [
+            (.png, "image/png"),
+            (NSPasteboard.PasteboardType("public.jpeg"), "image/jpeg"),
+            (NSPasteboard.PasteboardType("org.webmproject.webp"), "image/webp"),
+            (NSPasteboard.PasteboardType("public.heic"), "image/heic"),
+        ]
+
+        for (type, mime) in imageCandidates {
+            guard let data = pasteboard.data(forType: type),
+                  data.count <= maxImageSourceBytes,
+                  let png = try? ImageTranscoder.png(from: data, mime: mime) else {
+                continue
+            }
+            guard png.count <= Limits.maxImageBytes else {
+                throw ClipboardError.invalidPayload
+            }
+            return .image(png, mime: "image/png")
+        }
+
+        if let tiff = pasteboard.data(forType: .tiff),
+           tiff.count <= maxImageSourceBytes,
+           let png = png(fromTIFF: tiff) {
+            guard png.count <= Limits.maxImageBytes else {
+                throw ClipboardError.invalidPayload
+            }
+            return .image(png, mime: "image/png")
+        }
+
+        return nil
+    }
+
+    private func png(fromTIFF data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
+                as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0,
+              height > 0,
+              width <= Limits.maxImagePixels / height,
+              width * height <= Limits.maxImagePixels,
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            return nil
+        }
+        let representation = NSBitmapImageRep(cgImage: image)
+        return representation.representation(using: .png, properties: [:])
     }
 }

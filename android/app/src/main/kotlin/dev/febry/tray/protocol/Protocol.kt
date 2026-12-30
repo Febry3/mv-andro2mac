@@ -28,6 +28,7 @@ object Protocol {
     const val MAX_TEXT_BYTES = 1 * 1024 * 1024 // 1 MiB
     const val MAX_IMAGE_BYTES = 20 * 1024 * 1024 // 20 MiB
     const val MAX_PAIR_LABEL_BYTES = 128
+    const val MAX_PULL_PAYLOAD_BYTES = 0
     const val MAX_RESPONSE_CIPHERTEXT_BYTES = 4096
     const val MAX_IMAGE_PIXELS = 50_000_000L
 
@@ -35,7 +36,11 @@ object Protocol {
     const val MAX_REQUEST_CIPHERTEXT_BYTES =
         4 + MAX_HEADER_BYTES + MAX_IMAGE_BYTES + TAG_BYTES
 
+    const val MAX_PULL_RESPONSE_CIPHERTEXT_BYTES =
+        4 + MAX_HEADER_BYTES + MAX_IMAGE_BYTES + TAG_BYTES
+
     const val MIN_REQUEST_CIPHERTEXT_BYTES = 4 + MIN_HEADER_BYTES + TAG_BYTES
+    const val MIN_PULL_RESPONSE_CIPHERTEXT_BYTES = 4 + MIN_HEADER_BYTES + TAG_BYTES
 
     const val CONNECT_TIMEOUT_MS = 10_000
     const val IDLE_READ_TIMEOUT_MS = 10_000
@@ -139,17 +144,22 @@ enum class FailureReason(
     SCANNER_UNAVAILABLE(
         "scanner_unavailable",
         "QR scanner unavailable",
-        "The QR scanner needs Google Play services. Install or update it, then try again.",
+        "Tray couldn't start the camera on this phone. Make sure nothing else is using it, then try again.",
     ),
     SCANNER_PERMISSION_DENIED(
         "scanner_permission_denied",
         "Camera permission denied",
-        "Android blocked the scanner's camera access. Allow camera access for Google Play services, then try again.",
+        "Android blocked the scanner's camera access. Allow camera access for Tray in Android settings, then try again.",
     ),
     SCANNER_FAILED(
         "scanner_failed",
         "Scanner didn't finish",
         "The QR scanner closed before a code was read. Tap Scan again.",
+    ),
+    MAC_CLIPBOARD_EMPTY(
+        "mac_clipboard_empty",
+        "Nothing on your Mac clipboard",
+        "Copy text or an image on your Mac first (passwords and sensitive clips are skipped), then try again.",
     ),
     ;
 

@@ -698,9 +698,7 @@ final class NotchPanelController {
         guard panel == nil, let screen = targetScreen else { return }
         model.notchWidth = notchWidth(for: screen)
         model.topStripHeight = menuBarHeight(for: screen)
-        // Without a cutout there is no honest hover target at the top center,
-        // and a transparent window there would swallow menu-bar clicks.
-        guard model.notchWidth > 0 else { return }
+        let hasNotch = model.notchWidth > 0
         let frame = panelFrame(size: collapsedSize)
         let panel = NotchPanel(
             contentRect: frame,
@@ -716,7 +714,7 @@ final class NotchPanelController {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.ignoresMouseEvents = false
+        panel.ignoresMouseEvents = !hasNotch
         panel.acceptsMouseMovedEvents = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
@@ -741,8 +739,13 @@ final class NotchPanelController {
         hosting.autoresizingMask = [.width, .height]
         hosting.sizingOptions = []
         panel.contentView = hosting
-        panel.setFrame(frame, display: true)
-        panel.orderFrontRegardless()
+        panel.setFrame(frame, display: hasNotch)
+        // On Macs with a physical notch, keep the invisible hover target over
+        // the camera cutout. Without a notch, stay ordered out at rest so we
+        // never swallow menu-bar clicks, and appear on arrival or menu toggle.
+        if hasNotch {
+            panel.orderFrontRegardless()
+        }
         self.panel = panel
         startOutsideClickMonitoring()
 
@@ -757,14 +760,33 @@ final class NotchPanelController {
         }
     }
 
+    func toggle() {
+        if expanded {
+            pinned = false
+            dismiss()
+        } else {
+            model.page = .clipboard
+            present()
+        }
+    }
+
     private func reposition() {
         guard let screen = targetScreen, let panel else { return }
         model.notchWidth = notchWidth(for: screen)
         model.topStripHeight = menuBarHeight(for: screen)
+        let hasNotch = model.notchWidth > 0
         panel.setFrame(
             panelFrame(size: expanded ? expandedSize : collapsedSize),
             display: expanded
         )
+        if !expanded {
+            panel.ignoresMouseEvents = !hasNotch
+            if hasNotch {
+                panel.orderFrontRegardless()
+            } else {
+                panel.orderOut(nil)
+            }
+        }
     }
 
 
@@ -905,8 +927,13 @@ final class NotchPanelController {
         panel.ignoresMouseEvents = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in
             guard let self, self.collapseToken == token, !self.expanded else { return }
+            let hasNotch = self.model.notchWidth > 0
             self.panel?.setFrame(self.panelFrame(size: self.collapsedSize), display: false)
-            self.panel?.ignoresMouseEvents = false
+            if hasNotch {
+                self.panel?.ignoresMouseEvents = false
+            } else {
+                self.panel?.orderOut(nil)
+            }
         }
     }
 
@@ -914,11 +941,12 @@ final class NotchPanelController {
         guard let screen = targetScreen else {
             return NSRect(origin: .zero, size: size)
         }
-        // Top edge of the screen so the strip wraps the menu bar. The physical
-        // notch occupies the center spacer; content stays in the wings.
+        // Top edge of the screen on notched displays so the strip wraps the
+        // camera cutout; just below the menu bar on non-notched displays.
+        let topInset: CGFloat = model.notchWidth > 0 ? 0 : model.topStripHeight
         return NotchPlacement.frame(
             screenFrame: screen.frame,
-            topInset: 0,
+            topInset: topInset,
             size: size
         )
     }

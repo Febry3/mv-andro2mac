@@ -12,21 +12,21 @@ const steps = [
   },
   {
     number: "02",
-    title: "Share anything",
-    body: "Select text, a link or an image on Android and tap Share. Pick Tray. Nothing leaves until you tap Send.",
+    title: "Copy or share",
+    body: "Highlight text and tap Copy to Mac, share an image from Android, or copy on your Mac and tap Get on Android.",
   },
   {
     number: "03",
-    title: "Paste",
-    body: "The item is already on your Mac clipboard. Press ⌘V in any app, or click it again in the notch.",
+    title: "Paste anywhere",
+    body: "Text and images land directly on the other device's clipboard — press ⌘V on Mac or paste/save on Android.",
   },
 ];
 
 const facts = [
-  ["Local", "Bonjour on your own network"],
-  ["One-way", "Phone to Mac, by design"],
+  ["Local", "Bonjour + UDP on your Wi-Fi"],
+  ["Two-way", "Mac ↔ Android text & images"],
   ["Encrypted", "Authenticated TCP, per pairing"],
-  ["Ephemeral", "In memory, never on disk"],
+  ["No stores", "Local build, no cloud or account"],
 ];
 
 const clipboardRows = [
@@ -84,15 +84,19 @@ const clipboardRows = [
 
   <main>
     <section class="lp-hero">
+      <div class="lp-hero__aura" aria-hidden="true">
+        <span class="lp-hero__word" data-parallax="0.06" data-parallax-max="80">local</span>
+      </div>
+
       <div class="lp-wrap lp-hero__copy" data-parallax="0.075" data-parallax-max="80">
-        <p class="lp-eyebrow"><span class="lp-eyebrow__dot" aria-hidden="true"></span>Android to Mac · local network only</p>
+        <p class="lp-eyebrow"><span class="lp-eyebrow__dot" aria-hidden="true"></span>Mac ↔ Android · local network only</p>
         <h1 class="lp-hero__title">
-          <span class="lp-line"><span>Copy on your phone.</span></span>
-          <span class="lp-line"><span class="lp-serif">Paste on your Mac.</span></span>
+          <span class="lp-line"><span>Copy on one device.</span></span>
+          <span class="lp-line"><span class="lp-serif">Paste on the other.</span></span>
         </h1>
         <p class="lp-hero__lead">
-          Tray moves text and images from Android to your Mac in a second.
-          No account, no cloud, no cable.
+          Tray moves text and images between your Mac and Android phone in a second.
+          No account, no cloud, no store account required.
         </p>
         <div class="lp-actions">
           <a class="lp-btn lp-btn--dark" href="#download">
@@ -103,7 +107,7 @@ const clipboardRows = [
           </a>
           <a class="lp-btn lp-btn--outline" href="#how">See how it works</a>
         </div>
-        <p class="lp-hero__meta">One-way by design · macOS 14+ · Android 10+</p>
+        <p class="lp-hero__meta">Two-way local clipboard · macOS 14+ · Android 10+</p>
       </div>
 
       <div class="lp-wrap lp-stage__wrap" data-parallax="0.045" data-parallax-max="60">
@@ -136,6 +140,10 @@ const clipboardRows = [
               <span class="lp-menubar__battery" aria-hidden="true"><i></i></span>
               <span>Mon 18:24</span>
             </div>
+          </div>
+
+          <div class="lp-stage__rings" aria-hidden="true">
+            <span></span><span></span><span></span>
           </div>
 
           <div class="lp-notch" aria-hidden="true">
@@ -231,6 +239,18 @@ const clipboardRows = [
               <p class="lp-phone__note">Sends once over an encrypted local connection.</p>
             </div>
           </div>
+
+          <div class="lp-seal" aria-hidden="true">
+            <svg class="lp-seal__ring" viewBox="0 0 120 120">
+              <defs>
+                <path id="lp-seal-path" d="M 60,60 m -43,0 a 43,43 0 1,1 86,0 a 43,43 0 1,1 -86,0"></path>
+              </defs>
+              <text>
+                <textPath href="#lp-seal-path" startOffset="0">local only · no cloud · two-way · </textPath>
+              </text>
+            </svg>
+            <span class="lp-seal__mark"></span>
+          </div>
         </div>
         </div>
         <p class="lp-stage__caption">It opens from the notch. It hides when you move away.</p>
@@ -270,6 +290,12 @@ const clipboardRows = [
 
           <div class="lp-story__scene" aria-hidden="true">
             <div class="lp-scene">
+              <div class="lp-scene__word" aria-hidden="true">
+                <span data-story-word="0">pair</span>
+                <span data-story-word="1">share</span>
+                <span data-story-word="2">paste</span>
+              </div>
+
               <div class="lp-menubar lp-scene__menubar">
                 <div class="lp-menubar__left">
                   <span class="lp-menubar__mark"></span>
@@ -473,6 +499,7 @@ const clipboardRows = [
     </section>
 
     <section class="lp-band">
+      <div class="lp-band__word" data-parallax="-0.04" data-parallax-max="36" aria-hidden="true">quiet</div>
       <div class="lp-band__ornament lp-band__ornament--outer" data-parallax="0.06" data-parallax-max="50" aria-hidden="true"></div>
       <div class="lp-band__ornament lp-band__ornament--inner" data-parallax="-0.04" data-parallax-max="35" aria-hidden="true"></div>
 
@@ -497,7 +524,8 @@ const clipboardRows = [
       </div>
     </section>
 
-    <section class="lp-section" id="clipboard">
+    <section class="lp-section lp-section--clipboard" id="clipboard">
+      <div class="lp-section__word" data-parallax="-0.045" data-parallax-max="46" aria-hidden="true">copy</div>
       <div class="lp-wrap lp-split">
         <div class="lp-split__copy" data-reveal>
           <p class="lp-eyebrow">Clipboard</p>
@@ -642,7 +670,7 @@ const clipboardRows = [
             <span class="lp-mark" aria-hidden="true"></span>
             <span>Tray</span>
           </a>
-          <p>Quiet software for everyday transfers. Phone to Mac, without the cloud.</p>
+          <p>Quiet software for everyday transfers. Mac ↔ Android, without the cloud.</p>
         </div>
         <nav class="lp-footer__col" aria-label="Product">
           <span class="lp-footer__label">Product</span>

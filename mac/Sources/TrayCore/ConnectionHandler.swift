@@ -13,6 +13,7 @@ public final class ConnectionHandler {
     private let store: PairingStore
     private let offers: PairingOfferStore
     private let sink: ClipboardSink
+    private let source: ClipboardSource?
     private let now: () -> Date
     private let random: (Int) -> Data
     private let log: (String) -> Void
@@ -22,6 +23,7 @@ public final class ConnectionHandler {
         store: PairingStore,
         offers: PairingOfferStore,
         sink: ClipboardSink,
+        source: ClipboardSource? = nil,
         now: @escaping () -> Date = Date.init,
         random: @escaping (Int) -> Data = Bytes.random,
         log: @escaping (String) -> Void = { _ in },
@@ -30,6 +32,7 @@ public final class ConnectionHandler {
         self.store = store
         self.offers = offers
         self.sink = sink
+        self.source = source
         self.now = now
         self.random = random
         self.log = log
@@ -137,6 +140,26 @@ public final class ConnectionHandler {
             return
         }
 
+        if opened.header.kind == .pull {
+            if let code = opened.header.validationCode(payloadCount: opened.payload.count) {
+                try respondPull(
+                    .error(code),
+                    channel: channel,
+                    key: s2cKey,
+                    serverNonce: serverNonce,
+                    clientNonce: prefix.clientNonce
+                )
+                return
+            }
+            try handlePull(
+                channel: channel,
+                key: s2cKey,
+                serverNonce: serverNonce,
+                clientNonce: prefix.clientNonce
+            )
+            return
+        }
+
         guard let code = opened.header.validationCode(payloadCount: opened.payload.count) else {
             try deliver(
                 opened: opened,
@@ -218,7 +241,7 @@ public final class ConnectionHandler {
                 )
                 return
             }
-        case .pair:
+        case .pair, .pull:
             return
         }
         try respond(
@@ -312,6 +335,57 @@ public final class ConnectionHandler {
         )
     }
 
+    private func handlePull(
+        channel: ByteChannel,
+        key: Data,
+        serverNonce: Data,
+        clientNonce: Data
+    ) throws {
+        guard let source else {
+            try respondPull(
+                .empty,
+                channel: channel,
+                key: key,
+                serverNonce: serverNonce,
+                clientNonce: clientNonce
+            )
+            return
+        }
+        let response: PullResponse
+        do {
+            if let item = try source.readLatest() {
+                switch item {
+                case .text(let text):
+                    if text.utf8.count <= Limits.maxTextBytes {
+                        response = .text(text)
+                    } else {
+                        response = .error(ProtocolCode.invalidPayload)
+                    }
+                case .image(let data, let mime):
+                    if ItemHeader.imageMIMETypes.contains(mime),
+                       data.count <= Limits.maxImageBytes {
+                        response = .image(data, mime: mime)
+                    } else {
+                        response = .error(ProtocolCode.invalidPayload)
+                    }
+                }
+            } else {
+                response = .empty
+            }
+        } catch let error as ClipboardError {
+            response = .error(error.code)
+        } catch {
+            response = .error(ProtocolCode.clipboardFailed)
+        }
+        try respondPull(
+            response,
+            channel: channel,
+            key: key,
+            serverNonce: serverNonce,
+            clientNonce: clientNonce
+        )
+    }
+
     private func respond(
         _ response: ServerResponse,
         channel: ByteChannel,
@@ -322,6 +396,25 @@ public final class ConnectionHandler {
         let iv = random(Limits.ivBytes)
         guard iv.count == Limits.ivBytes else { throw TrayWireError.badResponse }
         let frame = try ResponseWire.seal(
+            response,
+            key: key,
+            serverNonce: serverNonce,
+            clientNonce: clientNonce,
+            iv: iv
+        )
+        try channel.write(frame)
+    }
+
+    private func respondPull(
+        _ response: PullResponse,
+        channel: ByteChannel,
+        key: Data,
+        serverNonce: Data,
+        clientNonce: Data
+    ) throws {
+        let iv = random(Limits.ivBytes)
+        guard iv.count == Limits.ivBytes else { throw TrayWireError.badResponse }
+        let frame = try PullResponseWire.seal(
             response,
             key: key,
             serverNonce: serverNonce,

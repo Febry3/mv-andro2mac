@@ -1,4 +1,4 @@
-.PHONY: test build app run clean
+.PHONY: test build app install cert run clean
 
 test:
 	swift test
@@ -6,8 +6,14 @@ test:
 build:
 	swift build
 
+cert:
+	./scripts/setup-local-cert.sh
+
 app:
 	./scripts/build-app.sh
+
+install:
+	./scripts/install-app.sh
 
 run: app
 	open build/Tray.app

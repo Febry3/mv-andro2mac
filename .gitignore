@@ -13,7 +13,11 @@ xcuserdata/
 
 # Gradle / Android
 .gradle/
+.kotlin/
 local.properties
+keystore.properties
+*.jks
+*.keystore
 *.iml
 .idea/
 captures/

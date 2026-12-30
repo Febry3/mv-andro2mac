@@ -94,12 +94,13 @@ headerLength (4 bytes) || headerJson (headerLength bytes, UTF-8) || payload
 | `text` | `text/plain` | UTF-8 text | 1 MiB |
 | `image` | `image/png`, `image/jpeg`, `image/webp`, `image/heic` | encoded image | 20 MiB |
 | `pair` | `text/plain` | phone display label, UTF-8 | 128 bytes |
+| `pull` | `text/plain` | empty (0 bytes) | 0 bytes |
 
 Validation is exact:
 
 - unknown `type` → `unsupported_type`;
-- `text` with any other MIME, `image` with an unlisted MIME, `pair` with any
-  other MIME → `unsupported_type`;
+- `text` with any other MIME, `image` with an unlisted MIME, `pair` or `pull` with
+  any other MIME → `unsupported_type`;
 - `length` different from the actual payload length → `invalid_payload`;
 - payload over the type limit → `invalid_payload`;
 - `headerLength` over 4096 or malformed JSON → `invalid_payload`;
@@ -109,9 +110,14 @@ A `pair` request is only accepted while a matching unexpired, unused pairing
 offer exists (see pairing below). A successful `pair` stores the key and pairing
 ID on both sides and stores the phone label as a display-only value.
 
+A `pull` request is only accepted from an already-paired client (never an
+unconfirmed pairing offer key). It asks the Mac for the latest non-sensitive
+text or image on the Mac's clipboard.
+
 ## Response plaintext
 
-JSON, UTF-8, with no trailing newline:
+For `text`, `image` and `pair` requests, response plaintext is JSON, UTF-8, with
+no trailing newline (ciphertext capped at 4096 bytes):
 
 ```
 {"status":"ok"}
@@ -127,6 +133,40 @@ the server can only produce them when it still holds the key from the offer and
 the request authenticated. They exist so the phone can tell the user what to do
 instead of collapsing every failure into "rejected". Unknown pairing IDs, wrong
 keys and tampering never produce a response.
+
+### Pull response plaintext
+
+For `pull` requests, the server writes the same encrypted response frame
+(`respCtLen || responseIv || ciphertextAndTag`, key = `s2cKey`, AAD =
+`serverNonce || clientNonce`), with `respCtLen` capped at
+`4 + 4096 + 20 MiB + 16` = 20,975,636 bytes. The decrypted plaintext uses the
+same length-prefixed framing as requests:
+
+```
+headerLength (4 bytes) || headerJson (headerLength bytes, UTF-8) || payload
+```
+
+- Text item: `{"status":"ok","type":"text","mime":"text/plain","length":N}` + `N` UTF-8 bytes (≤ 1 MiB)
+- Image item: `{"status":"ok","type":"image","mime":"image/png","length":N}` + `N` PNG bytes (≤ 20 MiB, orientation applied and metadata stripped)
+- Empty (clipboard empty or marked concealed/transient): `{"status":"empty"}` + 0 bytes
+- Error: `{"status":"error","code":"<protocol_code>"}` + 0 bytes
+
+The Mac never serves items marked `org.nspasteboard.ConcealedType` or
+`org.nspasteboard.TransientType` on `pull`; if the current Mac clipboard is
+sensitive, it responds with `{"status":"empty"}`.
+
+## Discovery
+
+The Mac advertises `_tray._tcp` over Bonjour (instance `Tray-<first 4 hex of
+macId>`, TXT `v=1` and `id=<macId base64url unpadded>`).
+
+Because some Wi-Fi networks filter client-to-client multicast, the Mac also
+listens on UDP port 42424 for the exact ASCII request `TRAY-DISCOVER 1` and
+replies by unicast with the ASCII line `TRAY-HERE 1 <port> <macId>`, where
+`port` is its TCP listener port and `macId` is the same 16-byte public
+identifier (unpadded base64url). Packets over 128 bytes, malformed lines and
+wrong versions are ignored. Discovery results are untrusted; pairing still
+authenticates with the QR key.
 
 ## Pairing
 
@@ -153,7 +193,8 @@ QR. The phone connects to the service whose TXT `id` matches `mac`.
 - Text payload: 1 MiB.
 - Image payload: 20 MiB.
 - Image pixels: 50,000,000.
-- Response ciphertext: 4096 bytes.
+- Response ciphertext (`text`/`image`/`pair`): 4096 bytes.
+- Pull response ciphertext (`pull`): `4 + 4096 + 20 MiB + 16` = 20,975,636 bytes.
 - Idle read timeout: 10 seconds.
 - Whole connection timeout: 60 seconds.
 - Concurrent connections: 4; excess connections are closed immediately.

@@ -201,3 +201,49 @@ public enum ResponseWire {
         return try ServerResponse.parse(plaintext)
     }
 }
+
+public enum PullResponseWire {
+    public static func seal(
+        _ response: PullResponse,
+        key: Data,
+        serverNonce: Data,
+        clientNonce: Data,
+        iv: Data
+    ) throws -> Data {
+        guard iv.count == Limits.ivBytes else { throw TrayWireError.badResponse }
+        let plaintext = response.encodedPlaintext
+        let ctLen = plaintext.count + Limits.tagBytes
+        guard ctLen <= Limits.maxPullResponseCiphertext else {
+            throw TrayWireError.badResponse
+        }
+        let aad = serverNonce + clientNonce
+        let ciphertext = try TrayCrypto.seal(plaintext, key: key, iv: iv, aad: aad)
+        return Bytes.be32(ciphertext.count) + iv + ciphertext
+    }
+
+    public static func open(
+        _ frame: Data,
+        key: Data,
+        serverNonce: Data,
+        clientNonce: Data
+    ) throws -> PullResponse {
+        guard frame.count >= Limits.responsePrefixBytes,
+              let length = Bytes.readBE32(frame, at: 0),
+              length >= 4 + 2 + Limits.tagBytes,
+              length <= Limits.maxPullResponseCiphertext,
+              frame.count == Limits.responsePrefixBytes + length
+        else {
+            throw TrayWireError.badResponse
+        }
+        let iv = frame.slice(4, 16)
+        let ciphertext = frame.slice(16, 16 + length)
+        let aad = serverNonce + clientNonce
+        let plaintext = try TrayCrypto.open(
+            ciphertextAndTag: ciphertext,
+            key: key,
+            iv: iv,
+            aad: aad
+        )
+        return try PullResponse.parsePlaintext(plaintext)
+    }
+}

@@ -72,10 +72,12 @@ final class AppState: ObservableObject {
             model.recent = recent.items
         }
 
+        let source = PasteboardSource()
         let server = TrayServer(
             store: store,
             offers: offers,
             sink: sink,
+            source: source,
             macId: macId
         )
         server.statusChanged = { [weak self] advertising, message in

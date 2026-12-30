@@ -1,17 +1,26 @@
 # Tray
 
-Tray moves text and images from an Android phone to a Mac over the local
-network, with no account, cloud or internet relay. It is one-way by design.
+Tray moves text and images between your Mac and Android phone over the local
+network, with no account, cloud, internet relay, Apple Developer ID or Google
+Play Store account.
 
-- The Mac runs a menu-bar app that advertises itself with Bonjour and shows a
-  pure-black notch extension below the menu bar.
+- The Mac runs a menu-bar app that advertises itself with Bonjour (plus a UDP
+  broadcast fallback) and shows a pure-black notch/top-center clipboard panel.
 - The phone pairs once by scanning a QR code.
-- Sharing from Android opens a preview; an explicit **Send** opens one short
-  authenticated, encrypted TCP connection and the Mac writes the item to the
-  clipboard.
-- Optional automatic clipboard sync can send copied text after a Copy action,
-  once Accessibility is enabled on the phone. It is off by default and uses the
-  same authenticated local connection.
+- **Android → Mac**:
+  - Highlight text in any app and tap **Copy to Mac** right in Android's
+    floating text-selection toolbar (`ACTION_PROCESS_TEXT`).
+  - Share text or an image from any app's Share sheet (`ACTION_SEND`).
+  - Copy text or an image on Android, then tap **Send** in Tray, **To Mac** on
+    the home-screen widget, or the **To Mac** Quick Settings tile.
+- **Mac → Android**:
+  - Copy text or an image on your Mac (or select a row in the Mac notch panel).
+  - Tap **Get** in Tray on Android, **From Mac** on the home-screen widget, or
+    the **From Mac** Quick Settings tile. Android opens one short encrypted
+    `pull` connection to your Mac, copies the text or image straight to
+    Android's clipboard, and lets you save images to Photos or share them — no
+    background server or persistent notification needed on Android.
+- Tray asks for no Accessibility service, so banking apps stay usable.
 - The wire contract lives in [`protocol/`](protocol/) and is implemented from the
   same canonical vector on both sides.
 
@@ -33,12 +42,42 @@ web/            landing page + Astro docs for the design system
 
 Requirements: macOS 14+, Xcode 16+ (verified with Xcode 27.2 / Swift 6.4.2).
 
+### Install from a GitHub release
+
+Download `Tray-<version>-macos-arm64.zip` from the
+[latest release](https://github.com/Febry3/mv-andro2mac/releases/latest),
+unzip it, and move `Tray.app` to `/Applications`.
+
+The app is ad-hoc signed and not notarized, so Gatekeeper blocks a plain
+double-click. On macOS 15 and later, right-click → **Open** no longer bypasses
+Gatekeeper either. Either approve it once in **System Settings → Privacy &
+Security → Open Anyway**, or clear the download quarantine flag:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Tray.app
+open /Applications/Tray.app
+```
+
+The release archive contains an Apple Silicon (arm64) build. On an Intel Mac,
+build from source instead.
+
+### Safest install without an Apple Developer ID (build from source)
+
+Building locally avoids download quarantine flags, keeps full macOS App Sandbox
+entitlements, and lets you sign with a persistent local certificate in your
+Login Keychain so Keychain ACLs and Local Network permissions stay stable across
+rebuilds:
+
 ```sh
 cd mac
-swift test                 # codec, handler, image, keychain and real-TCP tests
-./scripts/build-app.sh     # builds and ad-hoc signs build/Tray.app
-open build/Tray.app
+swift test                       # codec, handler, pull, image, keychain and TCP tests
+./scripts/setup-local-cert.sh    # one-time: creates & trusts "Tray Local Signing" locally
+./scripts/install-app.sh         # builds, signs, installs to /Applications/Tray.app and opens it
 ```
+
+If you skip `setup-local-cert.sh`, `build-app.sh` still works using ad-hoc
+signing (`--sign -`), though rebuilding may re-prompt for Keychain/Local Network
+access.
 
 The app has no Dock icon. Its menu shows pairing and advertising state and has
 Pair phone, Unpair and Quit. The first launch may ask for Local Network access;
@@ -66,17 +105,29 @@ clear; the expanded body begins below the menu bar.
 
 Requirements: JDK 21, Android SDK platform 37, build-tools 37.0.0.
 
+### Safest install without a Google Play Store account
+
+Instead of sideloading a `debuggable=true` APK or granting your browser/file
+manager "Install unknown apps" permission, build a hardened R8-minified release
+APK signed with your own personal local keystore and install over USB or
+Wireless Debugging via `adb`:
+
 ```sh
 cd android
 ./gradlew testDebugUnitTest
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./scripts/setup-keystore.sh      # one-time: creates ~/.tray/android-release.jks + gitignored keystore.properties
+./scripts/install-release.sh     # builds signed app-release.apk and installs via adb install -r
 ```
 
 `minSdk` is 29, `compileSdk`/`targetSdk` are 37, package is `dev.febry.tray`.
-Only `INTERNET`, network/multicast and local-network permissions are requested.
-The share activity is exported because Android requires it; it never sends on
-open, only on an explicit Send tap, and no `tray://` deep link is registered.
+QR scanning uses the bundled CameraX + ZXing scanner, so pairing works on phones
+without Google Play Services.
+Only `CAMERA`, `INTERNET`, network/multicast and local-network permissions are
+requested. Tray does not declare or enable an Accessibility service, so it does
+not trigger the Accessibility checks many banking apps use. Both `ShareActivity`
+(`ACTION_SEND`) and `ProcessTextActivity` (`ACTION_PROCESS_TEXT`, **Copy to Mac**
+in Android's text-selection toolbar) require an explicit tap before sending, and
+no `tray://` deep link is registered.
 
 ## Web
 

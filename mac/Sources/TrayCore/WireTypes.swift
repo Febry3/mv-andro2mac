@@ -27,6 +27,7 @@ public enum ItemKind: String, CaseIterable {
     case text
     case image
     case pair
+    case pull
 }
 
 public struct ItemHeader: Equatable {
@@ -102,6 +103,13 @@ public struct ItemHeader: Equatable {
             guard payloadCount <= Limits.maxPairLabelBytes else {
                 return ProtocolCode.invalidPayload
             }
+        case .pull:
+            guard mime == ItemHeader.textMIMEType else {
+                return ProtocolCode.unsupportedType
+            }
+            guard payloadCount == 0 else {
+                return ProtocolCode.invalidPayload
+            }
         }
         return nil
     }
@@ -167,4 +175,112 @@ public enum ReceivedItem: Equatable {
 
 public protocol ClipboardSink: AnyObject {
     func write(_ item: ReceivedItem) throws
+}
+
+public protocol ClipboardSource: AnyObject {
+    /// Returns the latest non-sensitive Mac clipboard item ready for the paired
+    /// phone, or nil when nothing non-sensitive is available.
+    func readLatest() throws -> ReceivedItem?
+}
+
+public enum PullResponse: Equatable {
+    case text(String)
+    case image(Data, mime: String)
+    case empty
+    case error(String)
+
+    public var encodedPlaintext: Data {
+        let header: Data
+        let payload: Data
+        switch self {
+        case .text(let value):
+            let data = Data(value.utf8)
+            header = Data("{\"status\":\"ok\",\"type\":\"text\",\"mime\":\"text/plain\",\"length\":\(data.count)}".utf8)
+            payload = data
+        case .image(let data, let mime):
+            header = Data("{\"status\":\"ok\",\"type\":\"image\",\"mime\":\"\(mime)\",\"length\":\(data.count)}".utf8)
+            payload = data
+        case .empty:
+            header = Data("{\"status\":\"empty\"}".utf8)
+            payload = Data()
+        case .error(let code):
+            header = Data("{\"status\":\"error\",\"code\":\"\(code)\"}".utf8)
+            payload = Data()
+        }
+        return Bytes.be32(header.count) + header + payload
+    }
+
+    public static func parsePlaintext(_ plaintext: Data) throws -> PullResponse {
+        guard plaintext.count >= 4,
+              let headerLength = Bytes.readBE32(plaintext, at: 0),
+              headerLength >= 2,
+              headerLength <= Limits.maxHeaderBytes,
+              plaintext.count >= 4 + headerLength
+        else {
+            throw TrayWireError.badResponse
+        }
+        let headerData = plaintext.slice(4, 4 + headerLength)
+        let payload = plaintext.slice(4 + headerLength, plaintext.count)
+        guard let object = try? JSONSerialization.jsonObject(with: headerData),
+              let dictionary = object as? [String: Any],
+              let status = dictionary["status"] as? String
+        else {
+            throw TrayWireError.badResponse
+        }
+        switch status {
+        case "empty":
+            guard dictionary.count == 1, payload.isEmpty else {
+                throw TrayWireError.badResponse
+            }
+            return .empty
+        case "error":
+            guard dictionary.count == 2,
+                  payload.isEmpty,
+                  let code = dictionary["code"] as? String,
+                  !code.isEmpty,
+                  code.allSatisfy({ $0.isLowercase || $0.isNumber || $0 == "_" })
+            else {
+                throw TrayWireError.badResponse
+            }
+            return .error(code)
+        case "ok":
+            guard dictionary.count == 4,
+                  let typeString = dictionary["type"] as? String,
+                  let mime = dictionary["mime"] as? String,
+                  let lengthNumber = dictionary["length"] as? NSNumber,
+                  CFGetTypeID(lengthNumber) == CFNumberGetTypeID()
+            else {
+                throw TrayWireError.badResponse
+            }
+            let rawLength = lengthNumber.doubleValue
+            guard rawLength >= 0,
+                  rawLength <= Double(Int.max),
+                  rawLength == rawLength.rounded(),
+                  Int(rawLength) == payload.count
+            else {
+                throw TrayWireError.badResponse
+            }
+            switch typeString {
+            case "text":
+                guard mime == ItemHeader.textMIMEType,
+                      payload.count <= Limits.maxTextBytes,
+                      let text = String(data: payload, encoding: .utf8)
+                else {
+                    throw TrayWireError.badResponse
+                }
+                return .text(text)
+            case "image":
+                guard ItemHeader.imageMIMETypes.contains(mime),
+                      payload.count <= Limits.maxImageBytes
+                else {
+                    throw TrayWireError.badResponse
+                }
+                return .image(payload, mime: mime)
+            default:
+                throw TrayWireError.badResponse
+            }
+        default:
+            throw TrayWireError.badResponse
+        }
+    }
 }

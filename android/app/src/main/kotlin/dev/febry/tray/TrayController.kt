@@ -9,9 +9,12 @@ import androidx.compose.runtime.setValue
 import dev.febry.tray.net.DiscoveryResult
 import dev.febry.tray.net.MacDiscovery
 import dev.febry.tray.net.TrayTransport
-import dev.febry.tray.clipboard.TrayAccessibilityService
+import dev.febry.tray.clipboard.AndroidClipboardWriter
+import dev.febry.tray.clipboard.ClipboardPullController
+import dev.febry.tray.clipboard.ClipboardPullState
+import dev.febry.tray.clipboard.ClipboardSendController
+import dev.febry.tray.clipboard.ClipboardSendState
 import dev.febry.tray.clipboard.TrayEndpointStore
-import dev.febry.tray.clipboard.TraySyncPrefs
 import dev.febry.tray.pairing.AndroidPairing
 import dev.febry.tray.pairing.PhoneLabel
 import dev.febry.tray.pairing.StoredPairing
@@ -20,6 +23,7 @@ import dev.febry.tray.protocol.PairingOffer
 import dev.febry.tray.protocol.PairingUri
 import dev.febry.tray.protocol.Protocol
 import dev.febry.tray.protocol.ProtocolException
+import dev.febry.tray.widget.TrayClipboardWidgetProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +58,6 @@ data class TrayUiState(
     val pairing: PairingUi = PairingUi.Idle,
     val busy: Boolean = false,
     val homeFailure: FailureReason? = null,
-    val clipboardSyncEnabled: Boolean = false,
-    val clipboardSyncPaused: Boolean = false,
 )
 
 /**
@@ -73,7 +75,14 @@ class TrayController(
     private val transport = TrayTransport()
     private val appContext = context.applicationContext
     private val endpoints = TrayEndpointStore(appContext)
-    private val syncPrefs = TraySyncPrefs(appContext)
+    private val clipboardSend = ClipboardSendController(appContext, scope)
+    private val clipboardPull = ClipboardPullController(appContext, scope)
+
+    val clipboardState: ClipboardSendState
+        get() = clipboardSend.state
+
+    val pullState: ClipboardPullState
+        get() = clipboardPull.state
 
     private val phoneLabelBytes = PhoneLabel.bytes(Build.MODEL)
     private val phoneLabelText = phoneLabelBytes.toString(Protocol.UTF_8)
@@ -87,11 +96,11 @@ class TrayController(
 
     private sealed interface PendingAction {
         data object Discover : PendingAction
+        data object Pull : PendingAction
         data class Pair(val offer: PairingOffer) : PendingAction
     }
 
     init {
-        refreshSyncStatus()
         scope.launch(Dispatchers.IO) {
             val stored = pairings.state.current()
             publish { it.copy(paired = stored) }
@@ -110,17 +119,30 @@ class TrayController(
         }
     }
 
-    /** Called from onResume so returning from Accessibility settings updates the card. */
-    fun refreshSyncStatus() {
-        state = state.copy(
-            clipboardSyncEnabled = TrayAccessibilityService.isEnabled(appContext),
-            clipboardSyncPaused = syncPrefs.paused,
-        )
+    /** Sends the text or image currently on the clipboard; call while the app has focus. */
+    fun sendClipboard() {
+        clipboardSend.send()
     }
 
-    fun setClipboardSyncPaused(paused: Boolean) {
-        syncPrefs.paused = paused
-        refreshSyncStatus()
+    /** Pulls the latest text or image from the paired Mac onto Android's clipboard. */
+    fun pullFromMac() {
+        if (!hasLocalNetworkPermission()) {
+            requestPermission(PendingAction.Pull)
+            return
+        }
+        clipboardPull.pull()
+    }
+
+    fun copyPulledAgain() {
+        clipboardPull.copyAgain()
+    }
+
+    fun savePulledImageToPhotos() {
+        clipboardPull.saveImageToPhotos()
+    }
+
+    fun resetClipboardSend() {
+        clipboardSend.reset()
     }
 
     /** Home "Find Mac", also used for the automatic attempt when permission exists. */
@@ -259,6 +281,9 @@ class TrayController(
                             pairing = PairingUi.Success(found.mac.serviceName),
                         )
                     }
+                    withContext(Dispatchers.Main.immediate) {
+                        TrayClipboardWidgetProvider.updateAll(appContext)
+                    }
                 } else {
                     val stored = pairings.state.current()
                     publish {
@@ -287,7 +312,7 @@ class TrayController(
         if (!granted) {
             if (action is PendingAction.Pair) action.offer.wipe()
             when (action) {
-                PendingAction.Discover -> {
+                PendingAction.Discover, PendingAction.Pull -> {
                     state = state.copy(discovery = DiscoveryUi.Failed(FailureReason.PERMISSION_DENIED))
                 }
                 is PendingAction.Pair -> {
@@ -302,6 +327,7 @@ class TrayController(
         }
         when (action) {
             PendingAction.Discover -> discoverNow()
+            PendingAction.Pull -> clipboardPull.pull()
             is PendingAction.Pair -> pairNow(action.offer)
         }
     }
@@ -318,8 +344,8 @@ class TrayController(
     fun finishPairing() {
         state = state.copy(screen = TrayScreen.HOME, pairing = PairingUi.Idle)
         refresh()
-        refreshSyncStatus()
         discoverIfAllowed()
+        TrayClipboardWidgetProvider.updateAll(appContext)
     }
 
     fun unpair() {
@@ -331,6 +357,7 @@ class TrayController(
         scope.launch(Dispatchers.IO) {
             val deleted = pairings.state.unpair()
             endpoints.clear()
+            AndroidClipboardWriter.clearCachedImages(appContext)
             val stored = pairings.state.current()
             publish {
                 it.copy(
@@ -342,6 +369,11 @@ class TrayController(
                 )
             }
             if (!deleted) Log.w(TAG, "failure: ${FailureReason.KEY_STORE_FAILED.code}")
+            withContext(Dispatchers.Main.immediate) {
+                clipboardSend.reset()
+                clipboardPull.reset()
+                TrayClipboardWidgetProvider.updateAll(appContext)
+            }
         }
     }
 
@@ -367,6 +399,8 @@ class TrayController(
         discoveryJob?.cancel()
         pairingJob?.cancel()
         discovery.stop()
+        clipboardSend.reset()
+        clipboardPull.reset()
         pending?.let { if (it is PendingAction.Pair) it.offer.wipe() }
         pending = null
     }

@@ -111,6 +111,9 @@ const setup = () => {
     const storyMeter = Array.from(
       story.querySelectorAll<HTMLElement>(".lp-story__meter span")
     );
+    const storyWords = Array.from(
+      story.querySelectorAll<HTMLElement>("[data-story-word]")
+    );
 
     let activeStory = -1;
     let storyFrame = 0;
@@ -142,6 +145,12 @@ const setup = () => {
       });
       storyMeter.forEach((segment, i) => {
         segment.classList.toggle("is-done", i <= index);
+      });
+      storyWords.forEach((word) => {
+        word.classList.toggle(
+          "is-active",
+          Number(word.dataset.storyWord) === index
+        );
       });
     };
 

@@ -14,6 +14,9 @@ struct MenuBarView: View {
             Text(message)
         }
         Divider()
+        Button("Show Clipboard Panel") {
+            state.notch.toggle()
+        }
         Button("Pair phone…") {
             state.beginPairing(pinNotch: false)
             openWindow(id: "pair")
